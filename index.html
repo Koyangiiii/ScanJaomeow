@@ -28,65 +28,40 @@
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
+        // =========================================================================
+        // ตั้งค่าฐานข้อมูลกลาง (ใส่ Config ของโปรเจกต์คุณที่นี่เพื่อให้ทุกเครื่องซิงก์ตรงกัน)
+        // =========================================================================
+        const MANUAL_FIREBASE_CONFIG = null;
+        // ตัวอย่าง:
+        // const MANUAL_FIREBASE_CONFIG = {
+        //     apiKey: "AIzaSy...",
+        //     authDomain: "your-project.firebaseapp.com",
+        //     projectId: "your-project-id",
+        //     storageBucket: "your-project.appspot.com",
+        //     messagingSenderId: "123456789",
+        //     appId: "1:123456789:web:abcdef"
+        // };
+        const MANUAL_APP_ID = "noir-rose-gothic-pay";
+
         const DEFAULT_ADMIN_PIN = "01082546";
         let db = null;
         let auth = null;
         let currentUser = null;
         let merchantDocRef = null;
 
-        async function initCloudMerchantSync() {
-            try {
-                if (typeof __firebase_config === 'undefined' || !__firebase_config) return;
-                const firebaseConfig = JSON.parse(__firebase_config);
-                const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-
-                const app = initializeApp(firebaseConfig);
-                auth = getAuth(app);
-                db = getFirestore(app);
-
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    await signInWithCustomToken(auth, __initial_auth_token);
-                } else {
-                    await signInAnonymously(auth);
-                }
-
-                currentUser = auth.currentUser;
-                if (!currentUser) return;
-
-                // Public shared merchant config so every customer sees updates immediately
-                merchantDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'merchant_settings', 'main');
-
-                onSnapshot(merchantDocRef, (snapshot) => {
-                    if (snapshot.exists()) {
-                        const data = snapshot.data();
-                        if (data.shopName) window.state.shopName = data.shopName;
-                        if (data.promptPayId) window.state.promptPayId = data.promptPayId;
-                        if (typeof data.bankName === 'string') window.state.bankName = data.bankName;
-                        if (typeof data.bankAccount === 'string') window.state.bankAccount = data.bankAccount;
-                        if (typeof data.trueMoneyId === 'string') window.state.trueMoneyId = data.trueMoneyId;
-                        if (data.adminPin) {
-                            window.state.adminPin = String(data.adminPin);
-                        } else {
-                            window.state.adminPin = DEFAULT_ADMIN_PIN;
-                        }
-                        window.updateMerchantUI();
-                    } else {
-                        // Seed initial public merchant document once authenticated
-                        setDoc(merchantDocRef, {
-                            shopName: window.state.shopName,
-                            promptPayId: window.state.promptPayId,
-                            bankName: window.state.bankName,
-                            bankAccount: window.state.bankAccount,
-                            trueMoneyId: window.state.trueMoneyId,
-                            adminPin: DEFAULT_ADMIN_PIN,
-                            updatedAt: Date.now()
-                        }, { merge: true }).catch(() => {});
-                    }
-                }, (err) => {
-                    console.warn("Realtime merchant sync listener error:", err);
-                });
-            } catch (err) {
-                console.warn("Cloud initialization skipped:", err);
+        function setSyncStatus(connected, label) {
+            window.state.cloudConnected = connected;
+            const badge = document.getElementById('syncStatusBadge');
+            if (!badge) return;
+            if (connected) {
+                badge.className = "text-[10px] px-2 py-0.5 rounded-full bg-emerald-950/80 text-emerald-300 border border-emerald-500/40 flex items-center gap-1";
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>${label || 'ซิงก์ข้อมูลกลางแล้ว'}</span>`;
+            } else {
+                badge.className = "text-[10px] px-2 py-0.5 rounded-full bg-gothDark text-gothPink/70 border border-gothPink/30 flex items-center gap-1";
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span>${label || 'โหมดออฟไลน์/เครื่องเดี่ยว'}</span>`;
+            }
+            if (window.updateAdminStatusVisibility) {
+                window.updateAdminStatusVisibility();
             }
         }
 
@@ -363,36 +338,38 @@
                 <h1 class="font-gothic text-gothPink text-lg tracking-wider leading-none drop-shadow">
                     Noir & Rose
                 </h1>
-                <p class="text-[11px] text-gothCream/80 tracking-widest">GOTHIC LOLITA PAY</p>
+                <div class="flex items-center gap-1.5 mt-0.5">
+                    <p class="text-[11px] text-gothCream/80 tracking-widest">GOTHIC LOLITA PAY</p>
+                    <span id="syncStatusBadge" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-gothDark text-gothPink/70 border border-gothPink/30 flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                        <span>ยังไม่ผูกฐานข้อมูลกลาง</span>
+                    </span>
+                </div>
             </div>
         </div>
 
         <div class="flex items-center gap-2">
-            <!-- Sound Toggle Button -->
-            <button id="soundToggleBtn" onclick="toggleSound()" class="w-9 h-9 rounded-full bg-gothDark border border-gothPink/60 text-gothPink flex items-center justify-center hover:bg-gothPink hover:text-gothBlack transition shadow" title="เปิด/ปิดเสียงเอฟเฟกต์">
+            <button onclick="toggleSound()" title="เปิด/ปิดเสียง" class="w-9 h-9 rounded-full bg-gothDark text-gothPink border border-gothPink/60 flex items-center justify-center shadow hover:bg-gothRose hover:text-white transition">
                 <i id="soundIcon" class="fa-solid fa-volume-high text-xs"></i>
             </button>
-            <!-- Merchant Settings Button -->
-            <button onclick="openSettingsModal()" class="px-3 py-1.5 rounded-full bg-gothDark border border-gothPink/60 text-gothPink text-xs flex items-center gap-1.5 hover:bg-gothPink hover:text-gothBlack transition shadow">
-                <i class="fa-solid fa-lock"></i>
-                <span>แอดมิน</span>
+            <button onclick="openSettingsModal()" class="px-3 py-1.5 rounded-full bg-gothDark text-gothPink border border-gothPink/60 text-xs font-semibold flex items-center gap-1.5 shadow hover:bg-gothRose hover:text-white transition">
+                <i class="fa-solid fa-gear"></i>
+                <span>ตั้งค่าร้าน</span>
             </button>
         </div>
     </header>
 
-    <!-- Main Container -->
-    <main class="w-full max-w-md px-4 my-auto py-3 z-10">
-        
-        <!-- Gothic Ruffle Card -->
-        <div class="gothic-card rounded-3xl p-4 sm:p-5 transition-all duration-300">
-            
-            <!-- Top Ribbon Bow SVG Decoration -->
-            <div class="flex justify-center -mt-9 mb-2 pointer-events-none">
-                <div class="bg-gothDark border-2 border-gothPink px-5 py-1 rounded-full shadow-md flex items-center gap-2">
-                    <span class="text-gothHotPink text-xs">✦</span>
-                    <span id="shopNameDisplay" class="font-cute font-bold text-gothWhite text-sm tracking-wide">Madame Rose Boutique</span>
-                    <span class="text-gothHotPink text-xs">✦</span>
-                </div>
+    <!-- Main Content Card -->
+    <main class="w-full max-w-md px-4 py-2 z-10 flex-1 flex items-center justify-center">
+        <div class="gothic-card w-full rounded-[2rem] p-4 sm:p-5">
+            <div class="flex items-center justify-between text-xs text-gothDark/80 mb-2.5 px-1">
+                <span class="font-semibold flex items-center gap-1.5">
+                    <i class="fa-solid fa-sparkles text-gothRose"></i>
+                    <span id="shopNameDisplay">Madame Rose Boutique</span>
+                </span>
+                <span class="text-[11px] bg-gothPink/35 px-2.5 py-0.5 rounded-full text-gothDark font-medium">
+                    Gothic Lolita Edition
+                </span>
             </div>
 
             <!-- Inner Lace Dashed Frame -->
@@ -427,6 +404,26 @@
                         </div>
                         <!-- Decorative corner lace dots -->
                         <div class="absolute bottom-1 left-2 text-[10px] text-gothPink/40">❀ ❁ ❀</div>
+                    </div>
+
+                    <!-- Customer Payment Channels Summary Card -->
+                    <div id="inputPaymentChannelsCard" class="bg-gothCream/90 rounded-2xl p-2.5 mb-3 border border-gothPink text-xs text-gothDark space-y-1">
+                        <div class="flex items-center justify-between text-[11px] font-bold text-gothRose">
+                            <span><i class="fa-solid fa-store mr-1"></i> ช่องทางรับเงินของทางร้าน</span>
+                            <span id="inputShopNameBadge" class="text-gothDark font-semibold truncate max-w-[160px]">Madame Rose Boutique</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-gothDark/65">พร้อมเพย์:</span>
+                            <span id="inputPromptPayNumber" class="font-mono font-semibold text-gothBlack">081-234-5678</span>
+                        </div>
+                        <div id="inputBankRow" class="hidden flex justify-between items-start gap-2 pt-1 border-t border-gothPink/40">
+                            <span class="text-gothDark/65 shrink-0">บัญชีธนาคาร:</span>
+                            <span id="inputBankInfo" class="font-mono font-semibold text-gothBlack text-right">-</span>
+                        </div>
+                        <div id="inputTrueMoneyRow" class="hidden flex justify-between items-center pt-1 border-t border-gothPink/40">
+                            <span class="text-gothDark/65">TrueMoney:</span>
+                            <span id="inputTrueMoneyNumber" class="font-mono font-semibold text-amber-700">-</span>
+                        </div>
                     </div>
 
                     <!-- Quick Preset Chips -->
@@ -543,6 +540,26 @@
                     </button>
                 </div>
 
+                <!-- VIEW 3: PAYMENT SUCCESS VIEW (Hidden initially) -->
+                <div id="successView" class="hidden text-center py-4 transition-all duration-300">
+                    <div class="w-16 h-16 mx-auto rounded-full bg-gothBlack border-2 border-gothHotPink flex items-center justify-center text-gothPink text-3xl shadow-lg mb-3 animate-bounce">
+                        <i class="fa-solid fa-heart-circle-check"></i>
+                    </div>
+                    <h2 class="font-cute font-bold text-xl text-gothBlack mb-1">รับยอดชำระเรียบร้อยแล้วเจ้าค่ะ</h2>
+                    <p class="text-xs text-gothDark/70 mb-3">ขอบคุณที่อุดหนุนร้านของเรานะคะ 🖤🩷</p>
+
+                    <div class="bg-white/90 border-2 border-gothPink rounded-2xl p-3 mb-4">
+                        <p class="text-xs text-gothDark/60">ยอดที่รับชำระ</p>
+                        <p id="successAmountDisplay" class="text-2xl font-extrabold text-gothRose">฿0.00</p>
+                        <p id="successTimestamp" class="text-[11px] text-gothDark/60 mt-1">-</p>
+                    </div>
+
+                    <button onclick="resetForNewCustomer()" class="goth-btn w-full py-3 rounded-2xl font-bold text-sm flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-rotate-right text-gothHotPink"></i>
+                        <span>รับรายการถัดไป</span>
+                    </button>
+                </div>
+
             </div>
         </div>
     </main>
@@ -604,10 +621,15 @@
                     <button onclick="lockAdminSession()" class="underline hover:text-white">ล็อกระบบ</button>
                 </div>
 
+                <div id="adminCloudWarning" class="hidden bg-amber-50 border border-amber-300 text-amber-900 rounded-xl p-2 mb-3 text-[11px]">
+                    <i class="fa-solid fa-triangle-exclamation mr-1"></i>
+                    เครื่องนี้ยังไม่ได้ผูกฐานข้อมูลกลาง หากเปิดที่เครื่องอื่น ข้อมูลที่แก้จะยังไม่ซิงก์ข้ามเครื่องครับ
+                </div>
+
                 <div class="space-y-3 text-left">
                     <div>
-                        <label class="block text-xs font-bold text-gothDark mb-1">ชื่อร้านค้า / ชื่อบัญชี</label>
-                        <input type="text" id="settingShopName" class="w-full px-3.5 py-2 rounded-xl bg-white border-2 border-gothPink focus:border-gothHotPink focus:outline-none text-sm font-medium" placeholder="เช่น Madame Rose Boutique">
+                        <label class="block text-xs font-bold text-gothDark mb-1">ชื่อร้าน / ผู้รับเงิน</label>
+                        <input type="text" id="settingShopName" maxlength="50" class="w-full px-3.5 py-2 rounded-xl bg-white border-2 border-gothPink focus:border-gothHotPink focus:outline-none text-sm font-medium" placeholder="เช่น Madame Rose Boutique">
                     </div>
 
                     <div>
@@ -664,53 +686,81 @@
             trueMoneyId: "",
             adminPin: DEFAULT_ADMIN_PIN,
             isAdminAuthenticated: false,
+            cloudConnected: false,
             soundEnabled: true
         };
         window.state = state;
 
         // Initialize UI with saved settings
+        function formatPromptPayDisplay(rawId) {
+            const digits = (rawId || '').replace(/[^0-9]/g, '');
+            if (digits.length === 10) {
+                return `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`;
+            }
+            if (digits.length === 13) {
+                return `${digits.slice(0, 1)}-${digits.slice(1, 5)}-${digits.slice(5, 10)}-${digits.slice(10, 12)}-${digits.slice(12)}`;
+            }
+            return rawId || '-';
+        }
+
         function updateMerchantUI() {
             document.getElementById('shopNameDisplay').textContent = state.shopName;
+            document.getElementById('inputShopNameBadge').textContent = state.shopName;
             document.getElementById('qrShopName').textContent = state.shopName;
             const formattedId = formatPromptPayDisplay(state.promptPayId);
             document.getElementById('displayPromptPayId').textContent = formattedId;
+            document.getElementById('inputPromptPayNumber').textContent = formattedId;
             document.getElementById('qrPromptPayNumber').textContent = formattedId;
 
             const bankRow = document.getElementById('qrBankRow');
             const bankInfoEl = document.getElementById('qrBankInfo');
+            const inputBankRow = document.getElementById('inputBankRow');
+            const inputBankInfoEl = document.getElementById('inputBankInfo');
             const cleanBankAcc = (state.bankAccount || '').trim();
             const cleanBankName = (state.bankName || '').trim();
+            const bankText = cleanBankName ? `${cleanBankName} ${cleanBankAcc}` : cleanBankAcc;
             if (cleanBankAcc) {
                 bankRow.classList.remove('hidden');
-                bankInfoEl.textContent = cleanBankName ? `${cleanBankName} ${cleanBankAcc}` : cleanBankAcc;
+                bankInfoEl.textContent = bankText;
+                inputBankRow.classList.remove('hidden');
+                inputBankInfoEl.textContent = bankText;
             } else {
                 bankRow.classList.add('hidden');
                 bankInfoEl.textContent = '-';
+                inputBankRow.classList.add('hidden');
+                inputBankInfoEl.textContent = '-';
             }
 
             const tmRow = document.getElementById('qrTrueMoneyRow');
             const tmEl = document.getElementById('qrTrueMoneyNumber');
+            const inputTmRow = document.getElementById('inputTrueMoneyRow');
+            const inputTmEl = document.getElementById('inputTrueMoneyNumber');
             const cleanTm = (state.trueMoneyId || '').replace(/[^0-9]/g, '');
+            const formattedTm = formatPromptPayDisplay(cleanTm);
             if (cleanTm) {
                 tmRow.classList.remove('hidden');
-                tmEl.textContent = formatPromptPayDisplay(cleanTm);
+                tmEl.textContent = formattedTm;
+                inputTmRow.classList.remove('hidden');
+                inputTmEl.textContent = formattedTm;
             } else {
                 tmRow.classList.add('hidden');
                 tmEl.textContent = '-';
+                inputTmRow.classList.add('hidden');
+                inputTmEl.textContent = '-';
             }
         }
         window.updateMerchantUI = updateMerchantUI;
 
-        function formatPromptPayDisplay(id) {
-            const clean = id.replace(/[^0-9]/g, '');
-            if (clean.length === 10) {
-                return `${clean.slice(0,3)}-${clean.slice(3,6)}-${clean.slice(6)}`;
+        function updateAdminStatusVisibility() {
+            const badge = document.getElementById('syncStatusBadge');
+            if (!badge) return;
+            if (state.isAdminAuthenticated) {
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
             }
-            return clean;
         }
-
-        // ==========================================
-        // 2. SOUND EFFECTS ENGINE (Tone.js)
+        window.updateAdminStatusVisibility = updateAdminStatusVisibility;
         // ==========================================
         let synth = null;
         function initAudio() {
@@ -808,9 +858,12 @@
             }
         });
 
-        // ==========================================
-        // 4. KEYPAD & AMOUNT LOGIC
-        // ==========================================
+        function focusAmountInput() {
+            const input = document.getElementById('amountInput');
+            if (input) input.focus();
+            showToast("กดปุ่มตัวเลขด้านล่างเพื่อระบุยอดเงินได้เลยเจ้าค่ะ 🎀");
+        }
+
         function updateAmountDisplay() {
             const input = document.getElementById('amountInput');
             // Format with commas for integer part
@@ -1071,6 +1124,7 @@
         function syncAdminModalView() {
             const loginStep = document.getElementById('adminLoginStep');
             const editStep = document.getElementById('adminEditStep');
+            updateAdminStatusVisibility();
 
             if (state.isAdminAuthenticated) {
                 loginStep.classList.add('hidden');
@@ -1091,6 +1145,10 @@
 
         function openSettingsModal() {
             syncAdminModalView();
+            const warnEl = document.getElementById('adminCloudWarning');
+            if (warnEl) {
+                warnEl.classList.toggle('hidden', Boolean(state.cloudConnected));
+            }
             document.getElementById('settingsModal').classList.remove('hidden');
         }
 
@@ -1168,6 +1226,8 @@
                 ).then((synced) => {
                     if (synced) {
                         showToast("อัปเดตข้อมูลให้ลูกค้าทุกคนเรียบร้อยแล้ว 🖤🩷");
+                    } else if (!state.cloudConnected) {
+                        showToast("บันทึกบนเครื่องนี้แล้ว (ยังไม่ได้ผูกฐานข้อมูลกลาง)");
                     } else {
                         showToast("อัปเดตข้อมูลบัญชีเรียบร้อยแล้ว 🖤🩷");
                     }
