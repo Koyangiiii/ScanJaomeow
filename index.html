@@ -426,7 +426,7 @@
                     </div>
 
                     <!-- Action Buttons -->
-                    <div class="grid grid-cols-2 gap-2.5">
+                    <div class="grid grid-cols-2 gap-2.5 mb-2">
                         <button onclick="backToEdit()" class="goth-btn-pink py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5">
                             <i class="fa-solid fa-pen-to-square"></i>
                             <span>แก้ไขราคา</span>
@@ -436,25 +436,9 @@
                             <span>ชำระเงินเรียบร้อย</span>
                         </button>
                     </div>
-                </div>
-
-                <!-- VIEW 3: PAYMENT COMPLETED CELEBRATION VIEW -->
-                <div id="successView" class="hidden text-center py-4 transition-all duration-300">
-                    <div class="w-20 h-20 mx-auto rounded-full bg-gothBlack border-4 border-gothHotPink flex items-center justify-center text-gothPink text-3xl mb-3 shadow-lg animate-bounce">
-                        <i class="fa-solid fa-heart-circle-check"></i>
-                    </div>
-                    <h2 class="font-cute font-bold text-2xl text-gothBlack mb-1">ขอบคุณที่อุดหนุนเจ้าค่ะ!</h2>
-                    <p class="text-xs text-gothDark/75 mb-3">ระบบได้รับการยืนยันยอดชำระเงินเรียบร้อยแล้ว</p>
-                    
-                    <div class="bg-white rounded-2xl p-3 border-2 border-dashed border-gothHotPink mb-4">
-                        <p class="text-[11px] text-gothDark/60">ยอดชำระสุทธิ</p>
-                        <p id="successAmountDisplay" class="text-2xl font-extrabold text-gothRose">฿0.00</p>
-                        <p id="successTimestamp" class="text-[10px] text-gothDark/50 mt-1"></p>
-                    </div>
-
-                    <button onclick="resetForNewCustomer()" class="goth-btn w-full py-3 rounded-2xl font-bold text-sm flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-sparkles text-gothHotPink"></i>
-                        <span>รับชำระรายการถัดไป</span>
+                    <button onclick="downloadQRImage()" class="w-full py-2.5 px-3 rounded-xl bg-white border-2 border-gothHotPink text-gothBlack font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:bg-gothCream transition active:scale-95 shadow-sm">
+                        <i class="fa-solid fa-download text-gothRose"></i>
+                        <span>บันทึกรูปภาพ QR</span>
                     </button>
                 </div>
 
@@ -824,6 +808,36 @@
         function backToEdit() {
             document.getElementById('qrView').classList.add('hidden');
             document.getElementById('inputView').classList.remove('hidden');
+        }
+
+        function downloadQRImage() {
+            try {
+                const qrContainer = document.getElementById('qrcode');
+                const img = qrContainer.querySelector('img');
+                const canvas = qrContainer.querySelector('canvas');
+
+                let dataUrl = '';
+                if (img && img.src) {
+                    dataUrl = img.src;
+                } else if (canvas) {
+                    dataUrl = canvas.toDataURL('image/png');
+                } else {
+                    showToast("ไม่พบรูปภาพคิวอาร์โค้ดเจ้าค่ะ");
+                    return;
+                }
+
+                const amountClean = (parseFloat(state.amountStr) || 0).toFixed(2);
+                const link = document.createElement('a');
+                link.href = dataUrl;
+                link.download = `PromptPay-QR-${amountClean}THB.png`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                showToast("บันทึกรูปภาพ QR เรียบร้อยแล้ว 🎀");
+            } catch (e) {
+                showToast("ไม่สามารถบันทึกรูปภาพได้ในขณะนี้");
+            }
         }
 
         function confirmPaymentSuccess() {
