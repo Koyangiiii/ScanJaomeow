@@ -4,23 +4,270 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gothic Lolita PromptPay QR Generator</title>
-    
+
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    
+
     <!-- Google Fonts: Cinzel Decorative, Mali, Prompt -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Mali:wght@400;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    
+
     <!-- FontAwesome for Gothic Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
+
     <!-- QRCode.js Library -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    
+
     <!-- Tone.js for Interactive Sound Effects -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <!-- Tailwind Custom Configuration (Soft Muted Pink & Warm White Palette) -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        gothPink: '#f3d5e2',
+                        gothHotPink: '#d98cb0',
+                        gothRose: '#b55d87',
+                        gothDeepRose: '#8c4366',
+                        gothDark: '#4a2537',
+                        gothBlack: '#361827',
+                        gothCream: '#fcf7f9',
+                        gothWhite: '#fffdfd'
+                    },
+                    fontFamily: {
+                        gothic: ['"Cinzel Decorative"', 'serif'],
+                        cute: ['"Mali"', 'cursive', 'sans-serif'],
+                        sans: ['"Prompt"', 'sans-serif']
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        /* Soft Muted Pink & White Gothic Lolita Patterned Background */
+        body {
+            background-color: #fcf7f9;
+            background-image:
+                radial-gradient(circle at 18% 14%, rgba(217, 140, 176, 0.14) 0%, transparent 38%),
+                radial-gradient(circle at 82% 20%, rgba(243, 213, 226, 0.38) 0%, transparent 42%),
+                radial-gradient(circle at 50% 88%, rgba(181, 93, 135, 0.1) 0%, transparent 45%),
+                repeating-linear-gradient(
+                    45deg,
+                    rgba(217, 140, 176, 0.045) 0px,
+                    rgba(217, 140, 176, 0.045) 1px,
+                    transparent 1px,
+                    transparent 18px
+                ),
+                repeating-linear-gradient(
+                    -45deg,
+                    rgba(181, 93, 135, 0.045) 0px,
+                    rgba(181, 93, 135, 0.045) 1px,
+                    transparent 1px,
+                    transparent 18px
+                );
+            color: #4a2537;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Subtle Gothic Lace Lattice & Dot Overlay */
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            background-image:
+                radial-gradient(rgba(181, 93, 135, 0.11) 1.1px, transparent 1.1px),
+                radial-gradient(rgba(217, 140, 176, 0.13) 1.8px, transparent 1.8px);
+            background-size: 30px 30px, 60px 60px;
+            background-position: 0 0, 15px 15px;
+            opacity: 0.7;
+        }
+
+        /* Soft Scalloped Lace Trim (Scrolls naturally with page) */
+        .lace-top {
+            height: 20px;
+            width: 100%;
+            background-image:
+                radial-gradient(circle at 12px 20px, transparent 8.5px, rgba(255, 253, 253, 0.96) 9px, rgba(243, 213, 226, 0.65) 10.5px, transparent 11px),
+                radial-gradient(circle at 24px 20px, rgba(217, 140, 176, 0.14) 3.5px, transparent 4px);
+            background-size: 24px 20px;
+            background-repeat: repeat-x;
+            filter: drop-shadow(0 2px 6px rgba(181, 93, 135, 0.16));
+        }
+
+        /* Main Gothic Lolita Card */
+        .gothic-card {
+            background: rgba(255, 253, 253, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1.5px solid #e5b3ca;
+            box-shadow:
+                0 0 0 4px rgba(255, 253, 253, 0.85),
+                0 0 0 5.5px rgba(217, 140, 176, 0.28),
+                0 12px 28px rgba(74, 37, 55, 0.08);
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Inner Dashed Ribbon Frame */
+        .ribbon-frame {
+            border: 1.5px dashed #dfa3bf;
+            background: linear-gradient(180deg, #fffcfd 0%, #faf2f6 100%);
+            box-shadow: inset 0 0 0 1px rgba(243, 213, 226, 0.55);
+        }
+
+        /* Delicate Gothic Divider with Center Motif */
+        .goth-divider {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #c7799e;
+            font-size: 10px;
+        }
+
+        .goth-divider::before,
+        .goth-divider::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(217, 140, 176, 0.55), transparent);
+        }
+
+        /* Amount LCD Display */
+        .amount-screen {
+            background: linear-gradient(135deg, #4a2537 0%, #6b3650 65%, #7d415e 100%);
+            border: 1.5px solid #d98cb0;
+            box-shadow:
+                inset 0 2px 8px rgba(0, 0, 0, 0.22),
+                0 4px 12px rgba(74, 37, 55, 0.12);
+        }
+
+        /* Crisp Keypad Buttons (Fast Response & Soft Contrast) */
+        .num-btn {
+            background: linear-gradient(180deg, #ffffff 0%, #fdf6f9 100%);
+            border: 1.5px solid #ecc6d7;
+            color: #4a2537;
+            box-shadow: 0 2.5px 0 #d99bb7;
+            transition: transform 0.06s ease, box-shadow 0.06s ease, background-color 0.08s ease;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .num-btn:hover {
+            background: #fcf2f7;
+            border-color: #d98cb0;
+        }
+
+        .num-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #b55d87;
+            background: #f8e6ef;
+        }
+
+        /* Quick Add Soft Pink Pill Buttons */
+        .quick-btn {
+            background: linear-gradient(180deg, #f9e8f0 0%, #f3d5e2 100%);
+            border: 1.5px solid #dfa3bf;
+            color: #5d2e45;
+            box-shadow: 0 2px 0 #d98cb0;
+            transition: transform 0.06s ease, box-shadow 0.06s ease;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .quick-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 0 0 #b55d87;
+        }
+
+        /* Primary Gothic Soft Rose-White CTA Button */
+        .goth-btn {
+            background: linear-gradient(135deg, #a64e78 0%, #be648f 55%, #cf7ca3 100%);
+            color: #ffffff;
+            border: 1.5px solid #fffdfd;
+            box-shadow:
+                0 0 0 1.5px #d98cb0,
+                0 5px 14px rgba(166, 78, 120, 0.22);
+            transition: transform 0.08s ease, filter 0.08s ease;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .goth-btn:hover {
+            filter: brightness(1.03);
+        }
+
+        .goth-btn:active {
+            transform: scale(0.985);
+        }
+
+        /* Secondary Soft Pink-White Button */
+        .goth-btn-soft {
+            background: #fffdfd;
+            color: #6b3650;
+            border: 1.5px solid #dfa3bf;
+            box-shadow: 0 2px 8px rgba(74, 37, 55, 0.05);
+            transition: transform 0.08s ease, background-color 0.08s ease;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .goth-btn-soft:hover {
+            background: #fbf2f6;
+        }
+
+        .goth-btn-soft:active {
+            transform: scale(0.985);
+        }
+
+        /* Fast Click Sparkle Effect */
+        .click-spark {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%) scale(0.4);
+            animation: sparkPop 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes sparkPop {
+            0% {
+                opacity: 0.95;
+                transform: translate(-50%, -50%) scale(0.45) rotate(0deg);
+            }
+            65% {
+                opacity: 0.85;
+                transform: translate(-50%, -86%) scale(1.05) rotate(10deg);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -120%) scale(1.2) rotate(18deg);
+            }
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% {
+                box-shadow: 0 0 10px rgba(217, 140, 176, 0.22);
+            }
+            50% {
+                box-shadow: 0 0 18px rgba(181, 93, 135, 0.35);
+            }
+        }
+
+        .animate-pulse-glow {
+            animation: pulseGlow 2.8s infinite ease-in-out;
+        }
+
+        #qrcode img, #qrcode canvas {
+            margin: 0 auto;
+            border-radius: 10px;
+        }
+    </style>
 
     <!-- Firebase SDK for Real-time Merchant Settings Sync -->
     <script type="module">
@@ -77,15 +324,16 @@
         }
 
         function setSyncStatus(connected, label) {
+            if (!window.state) return;
             window.state.cloudConnected = connected;
             const badge = document.getElementById('syncStatusBadge');
             if (!badge) return;
             if (connected) {
-                badge.className = "text-[10px] px-2 py-0.5 rounded-full bg-emerald-950/80 text-emerald-300 border border-emerald-500/40 flex items-center gap-1";
-                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>${label || 'ซิงก์ข้อมูลกลางแล้ว'}</span>`;
+                badge.className = "text-[10px] px-2 py-0.5 rounded-full bg-gothPink/70 text-gothDeepRose border border-gothHotPink flex items-center gap-1 font-semibold";
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-gothRose"></span><span>${label || 'ซิงก์ข้อมูลกลางแล้ว'}</span>`;
             } else {
-                badge.className = "text-[10px] px-2 py-0.5 rounded-full bg-gothDark text-gothPink/70 border border-gothPink/30 flex items-center gap-1";
-                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span>${label || 'ยังไม่ผูกฐานข้อมูลกลาง'}</span>`;
+                badge.className = "text-[10px] px-2 py-0.5 rounded-full bg-gothWhite text-gothDark border border-gothPink flex items-center gap-1 font-semibold";
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-gothHotPink"></span><span>${label || 'ยังไม่ผูกฐานข้อมูลกลาง'}</span>`;
             }
             if (window.updateAdminStatusVisibility) {
                 window.updateAdminStatusVisibility();
@@ -114,7 +362,7 @@
                 merchantDocRef = doc(db, 'artifacts', resolved.appId, 'public', 'data', 'merchant_settings', 'main');
 
                 onSnapshot(merchantDocRef, (snapshot) => {
-                    if (snapshot.exists()) {
+                    if (snapshot.exists() && window.state) {
                         const data = snapshot.data();
                         if (typeof data.shopName === 'string' && data.shopName.trim()) {
                             window.state.shopName = data.shopName.trim();
@@ -131,6 +379,9 @@
                         if (typeof data.trueMoneyId === 'string') {
                             window.state.trueMoneyId = data.trueMoneyId.trim();
                         }
+                        if (typeof data.merchantNote === 'string') {
+                            window.state.merchantNote = data.merchantNote.trim();
+                        }
                         if (typeof data.adminPin === 'string' && data.adminPin.trim().length >= 4) {
                             window.state.adminPin = data.adminPin.trim();
                         } else {
@@ -142,16 +393,16 @@
                     }
                     setSyncStatus(true, 'ซิงก์เรียลไทม์แล้ว');
                 }, (error) => {
-                    console.error("Firestore snapshot error:", error);
+                    console.warn("Firestore snapshot error:", error);
                     setSyncStatus(false, 'เชื่อมต่อฐานข้อมูลไม่สำเร็จ');
                 });
             } catch (err) {
-                console.error("Firebase init failed:", err);
-                setSyncStatus(false, 'ตั้งค่าฐานข้อมูลไม่สำเร็จ');
+                console.warn("Firebase init failed:", err);
+                setSyncStatus(false, 'ยังไม่ผูกฐานข้อมูลกลาง');
             }
         }
 
-        window.saveMerchantToCloud = async function(newName, newId, newPin, newBankName, newBankAccount, newTrueMoneyId) {
+        window.saveMerchantToCloud = async function(newName, newId, newPin, newBankName, newBankAccount, newTrueMoneyId, newMerchantNote) {
             if (!db || !currentUser || !merchantDocRef) return false;
             try {
                 await setDoc(merchantDocRef, {
@@ -160,13 +411,14 @@
                     bankName: newBankName,
                     bankAccount: newBankAccount,
                     trueMoneyId: newTrueMoneyId,
+                    merchantNote: newMerchantNote,
                     adminPin: newPin,
                     updatedAt: Date.now(),
                     updatedBy: currentUser.uid
                 }, { merge: true });
                 return true;
             } catch (err) {
-                console.error("Failed to save merchant settings to cloud:", err);
+                console.warn("Failed saving merchant settings to cloud:", err);
                 return false;
             }
         };
@@ -175,387 +427,169 @@
             initCloudMerchantSync();
         });
     </script>
-
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        gothBlack: '#181016',
-                        gothDark: '#261822',
-                        gothPink: '#ffb7d5',
-                        gothHotPink: '#ff69b4',
-                        gothRose: '#d84b8a',
-                        gothWhite: '#fff5f9',
-                        gothCream: '#ffe6f0',
-                    },
-                    fontFamily: {
-                        gothic: ['"Cinzel Decorative"', 'serif'],
-                        thai: ['"Prompt"', 'sans-serif'],
-                        cute: ['"Mali"', 'cursive'],
-                    },
-                    animation: {
-                        'float': 'float 4s ease-in-out infinite',
-                        'float-delayed': 'float 5s ease-in-out 2s infinite',
-                        'pulse-glow': 'pulseGlow 2.5s infinite',
-                        'spin-slow': 'spin 12s linear infinite',
-                    },
-                    keyframes: {
-                        float: {
-                            '0%, 100%': { transform: 'translateY(0px) rotate(0deg)' },
-                            '50%': { transform: 'translateY(-10px) rotate(3deg)' },
-                        },
-                        pulseGlow: {
-                            '0%, 100%': { boxShadow: '0 0 15px rgba(255, 105, 180, 0.4), inset 0 0 10px rgba(255, 183, 213, 0.3)' },
-                            '50%': { boxShadow: '0 0 28px rgba(255, 105, 180, 0.8), inset 0 0 15px rgba(255, 183, 213, 0.6)' },
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-
-    <style>
-        /* Custom Gothic Lolita Lace & Effects */
-        body {
-            background-color: #181016;
-            background-image: 
-                radial-gradient(circle at 15% 50%, rgba(255, 183, 213, 0.12) 0%, transparent 45%),
-                radial-gradient(circle at 85% 30%, rgba(216, 75, 138, 0.15) 0%, transparent 45%),
-                repeating-linear-gradient(90deg, rgba(255, 183, 213, 0.03) 0px, rgba(255, 183, 213, 0.03) 20px, transparent 20px, transparent 40px);
-            overflow-x: hidden;
-            user-select: none;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        /* Scalloped Lace Border Top & Bottom */
-        .lace-top {
-            background-image: radial-gradient(circle at 12px 0, transparent 10px, #fff5f9 11px, #ffb7d5 13px, transparent 14px);
-            background-size: 24px 16px;
-            background-repeat: repeat-x;
-            height: 16px;
-            width: 100%;
-        }
-
-        .lace-bottom {
-            background-image: radial-gradient(circle at 12px 16px, transparent 10px, #fff5f9 11px, #ffb7d5 13px, transparent 14px);
-            background-size: 24px 16px;
-            background-repeat: repeat-x;
-            height: 16px;
-            width: 100%;
-        }
-
-        /* Ruffle Frill Card Border */
-        .gothic-card {
-            background: linear-gradient(145deg, #fff5f9 0%, #ffe6f0 100%);
-            border: 3px solid #261822;
-            box-shadow: 
-                0 0 0 4px #ffb7d5,
-                0 0 0 7px #261822,
-                0 15px 35px rgba(0, 0, 0, 0.6),
-                0 0 25px rgba(255, 105, 180, 0.4);
-            position: relative;
-        }
-
-        /* Inner Lace Dashed Frame */
-        .inner-lace-frame {
-            border: 2px dashed #d84b8a;
-            border-radius: 1.25rem;
-            position: relative;
-        }
-
-        /* Interactive Jelly/Gothic Button */
-        .goth-btn {
-            background: linear-gradient(180deg, #261822 0%, #181016 100%);
-            color: #ffb7d5;
-            border: 2px solid #ff69b4;
-            box-shadow: 0 4px 0 #d84b8a, 0 8px 15px rgba(216, 75, 138, 0.35);
-            transition: all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
-            position: relative;
-            overflow: hidden;
-        }
-
-        .goth-btn:hover {
-            transform: translateY(-2px);
-            color: #ffffff;
-            box-shadow: 0 6px 0 #d84b8a, 0 12px 20px rgba(255, 105, 180, 0.5);
-        }
-
-        .goth-btn:active {
-            transform: translateY(3px) scale(0.97);
-            box-shadow: 0 1px 0 #d84b8a, 0 4px 8px rgba(216, 75, 138, 0.4);
-        }
-
-        /* Pink Variant Button */
-        .goth-btn-pink {
-            background: linear-gradient(180deg, #ff85c0 0%, #d84b8a 100%);
-            color: #ffffff;
-            border: 2px solid #261822;
-            box-shadow: 0 4px 0 #261822, 0 8px 15px rgba(38, 24, 34, 0.3);
-            transition: all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
-        }
-
-        .goth-btn-pink:hover {
-            transform: translateY(-2px);
-            filter: brightness(1.06);
-        }
-
-        .goth-btn-pink:active {
-            transform: translateY(3px) scale(0.97);
-            box-shadow: 0 1px 0 #261822;
-        }
-
-        /* Numpad Keys */
-        .numpad-key {
-            background: #ffffff;
-            color: #261822;
-            border: 2px solid #ffb7d5;
-            box-shadow: 0 3px 0 #ffb7d5;
-            transition: all 0.1s ease;
-        }
-        .numpad-key:hover {
-            background: #ffe6f0;
-            border-color: #ff69b4;
-        }
-        .numpad-key:active {
-            transform: translateY(3px) scale(0.94);
-            box-shadow: 0 0px 0 #ffb7d5;
-            background: #ffb7d5;
-            color: #fff;
-        }
-
-        /* Click Particle Animation */
-        .click-particle {
-            position: fixed;
-            pointer-events: none;
-            z-index: 9999;
-            animation: particleBurst 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-            font-size: 1.25rem;
-            filter: drop-shadow(0 2px 4px rgba(216, 75, 138, 0.5));
-        }
-
-        @keyframes particleBurst {
-            0% {
-                opacity: 1;
-                transform: translate(-50%, -50%) scale(0.4) rotate(0deg);
-            }
-            60% {
-                opacity: 1;
-            }
-            100% {
-                opacity: 0;
-                transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1.3) rotate(var(--rot));
-            }
-        }
-
-        /* Click Ripple Ring */
-        .click-ripple {
-            position: fixed;
-            pointer-events: none;
-            z-index: 9998;
-            border: 2px solid #ff69b4;
-            border-radius: 50%;
-            transform: translate(-50%, -50%);
-            animation: rippleExpand 0.6s ease-out forwards;
-        }
-
-        @keyframes rippleExpand {
-            0% {
-                width: 10px;
-                height: 10px;
-                opacity: 0.9;
-            }
-            100% {
-                width: 80px;
-                height: 80px;
-                opacity: 0;
-            }
-        }
-
-        /* QR Code Container Styling */
-        #qrcode img, #qrcode canvas {
-            margin: 0 auto;
-            border-radius: 12px;
-            border: 4px solid #fff5f9;
-        }
-
-        /* Custom Scrollbar */
-        ::-webkit-scrollbar {
-            width: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #181016;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #d84b8a;
-            border-radius: 10px;
-        }
-    </style>
 </head>
-<body class="min-h-screen flex flex-col items-center justify-between font-thai text-gothBlack relative selection:bg-gothHotPink selection:text-white">
+<body class="flex flex-col justify-between min-h-screen font-sans selection:bg-gothPink selection:text-gothDark">
 
     <!-- Top Decorative Lace Frill -->
-    <div class="lace-bottom fixed top-0 left-0 z-40 opacity-90 pointer-events-none"></div>
+    <div class="lace-top shrink-0 z-30 opacity-95 pointer-events-none"></div>
 
-    <!-- Ambient Floating Gothic Decorations (Background) -->
-    <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
-        <!-- SVG Gothic Cross & Hearts floating -->
-        <div class="absolute top-12 left-6 text-gothPink/20 text-3xl animate-float">
-            <i class="fa-solid fa-heart"></i>
-        </div>
-        <div class="absolute top-28 right-8 text-gothHotPink/20 text-4xl animate-float-delayed">
-            <i class="fa-solid fa-crown"></i>
-        </div>
-        <div class="absolute bottom-24 left-10 text-gothPink/20 text-4xl animate-float-delayed">
-            <i class="fa-solid fa-spa"></i>
-        </div>
-        <div class="absolute bottom-16 right-8 text-gothHotPink/20 text-3xl animate-float">
-            <i class="fa-solid fa-bat"></i> ✦
-        </div>
-    </div>
-
-    <!-- Header Bar -->
-    <header class="w-full max-w-md pt-7 pb-2 px-4 z-10 flex items-center justify-between">
-        <div class="flex items-center gap-2">
-            <div class="w-10 h-10 rounded-full bg-gothDark border-2 border-gothPink flex items-center justify-center text-gothPink shadow-lg animate-pulse-glow">
-                <i class="fa-solid fa-crown text-sm"></i>
+    <!-- Header / Brand Bar -->
+    <header class="w-full max-w-md mx-auto px-4 pt-3.5 pb-2 flex items-center justify-between z-20">
+        <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-full bg-gothWhite border border-gothHotPink flex items-center justify-center shadow-2xs">
+                <i class="fa-solid fa-crown text-gothRose text-sm"></i>
             </div>
             <div>
-                <h1 class="font-gothic text-gothPink text-lg tracking-wider leading-none drop-shadow">
-                    Noir & Rose
+                <h1 class="font-gothic font-bold text-base sm:text-lg tracking-wider text-gothDeepRose leading-none">
+                    NOIR &amp; ROSE
                 </h1>
-                <div class="flex items-center gap-1.5 mt-0.5">
-                    <p class="text-[11px] text-gothCream/80 tracking-widest">GOTHIC LOLITA PAY</p>
-                    <span id="syncStatusBadge" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-gothDark text-gothPink/70 border border-gothPink/30 flex items-center gap-1">
-                        <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-                        <span>ยังไม่ผูกฐานข้อมูลกลาง</span>
+                <div class="flex items-center gap-1.5 mt-1 flex-wrap">
+                    <p class="text-[11px] text-gothDark/75 font-cute tracking-wide font-medium">
+                        Gothic Lolita Pay
+                    </p>
+                    <span id="syncStatusBadge" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-gothWhite text-gothDark border border-gothPink items-center gap-1 font-semibold">
+                        <span class="w-1.5 h-1.5 rounded-full bg-gothHotPink"></span>
+                        <span>กำลังตรวจสอบฐานข้อมูล...</span>
                     </span>
                 </div>
             </div>
         </div>
 
         <div class="flex items-center gap-2">
-            <button onclick="toggleSound()" title="เปิด/ปิดเสียง" class="w-9 h-9 rounded-full bg-gothDark text-gothPink border border-gothPink/60 flex items-center justify-center shadow hover:bg-gothRose hover:text-white transition">
+            <!-- Sound Toggle Button -->
+            <button id="soundToggleBtn" onclick="toggleSound()" class="w-9 h-9 rounded-full bg-gothWhite border border-gothHotPink text-gothRose flex items-center justify-center hover:bg-gothCream transition active:scale-95 shadow-2xs" title="เปิด/ปิดเสียงกด">
                 <i id="soundIcon" class="fa-solid fa-volume-high text-xs"></i>
             </button>
-            <button onclick="openSettingsModal()" class="px-3 py-1.5 rounded-full bg-gothDark text-gothPink border border-gothPink/60 text-xs font-semibold flex items-center gap-1.5 shadow hover:bg-gothRose hover:text-white transition">
-                <i class="fa-solid fa-gear"></i>
+
+            <!-- Merchant Settings Button -->
+            <button onclick="openSettingsModal()" class="px-3 py-1.5 rounded-full bg-gothWhite border border-gothHotPink text-gothDeepRose text-xs font-semibold flex items-center gap-1.5 hover:bg-gothCream transition active:scale-95 shadow-2xs">
+                <i class="fa-solid fa-gear text-xs text-gothRose"></i>
                 <span>ตั้งค่าร้าน</span>
             </button>
         </div>
     </header>
 
-    <!-- Main Content Card -->
-    <main class="w-full max-w-md px-4 py-2 z-10 flex-1 flex items-center justify-center">
-        <div class="gothic-card w-full rounded-[2rem] p-4 sm:p-5">
-            <div class="flex items-center justify-between text-xs text-gothDark/80 mb-2.5 px-1">
-                <span class="font-semibold flex items-center gap-1.5">
-                    <i class="fa-solid fa-sparkles text-gothRose"></i>
-                    <span id="shopNameDisplay">Madame Rose Boutique</span>
-                </span>
-                <span class="text-[11px] bg-gothPink/35 px-2.5 py-0.5 rounded-full text-gothDark font-medium">
-                    Gothic Lolita Edition
-                </span>
-            </div>
-
-            <!-- Inner Lace Dashed Frame -->
-            <div class="inner-lace-frame p-4 bg-white/60 backdrop-blur-sm">
+    <!-- Main Content Container -->
+    <main class="flex-1 flex items-center justify-center px-4 py-2.5 z-10">
+        <div class="gothic-card rounded-3xl w-full max-w-md p-4 sm:p-5">
+            <!-- Inner Lace / Dashed Border Container -->
+            <div class="ribbon-frame rounded-2xl p-3.5 sm:p-4">
 
                 <!-- VIEW 1: AMOUNT INPUT VIEW -->
-                <div id="inputView" class="transition-all duration-300">
+                <div id="inputView" class="transition-all duration-150">
+                    <!-- Top Decorative Title -->
                     <div class="text-center mb-3">
-                        <span class="inline-block px-3 py-0.5 rounded-full bg-gothPink/40 text-gothDark text-xs font-semibold mb-1">
-                            <i class="fa-solid fa-wand-magic-sparkles text-gothRose mr-1"></i> กรุณาระบุยอดชำระเงิน
+                        <div class="flex items-center justify-center gap-2 text-[10px] tracking-widest text-gothRose/80 font-gothic mb-1">
+                            <span>✦</span>
+                            <span>ATELIER PAYMENT</span>
+                            <span>✦</span>
+                        </div>
+                        <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-gothWhite text-gothDeepRose text-xs font-semibold border border-gothHotPink/80 shadow-2xs">
+                            <i class="fa-solid fa-gem text-[10px] text-gothRose"></i> กรุณาระบุยอดชำระเงิน <i class="fa-solid fa-gem text-[10px] text-gothRose"></i>
                         </span>
-                        <p class="text-xs text-gothDark/70">ใส่จำนวนเงินเพื่อให้ระบบสร้างคิวอาร์โค้ดระบุยอดอัตโนมัติ</p>
+                        <p class="text-[11px] text-gothDark/70 mt-1.5 font-cute">
+                            ใส่จำนวนเงินเพื่อให้ระบบสร้างคิวอาร์โค้ดระบุยอดอัตโนมัติ
+                        </p>
                     </div>
 
-                    <!-- Amount Display Box -->
-                    <div onclick="focusAmountInput()" class="bg-gothBlack rounded-2xl p-4 mb-3 border-2 border-gothHotPink shadow-inner relative overflow-hidden cursor-pointer group">
-                        <div class="flex justify-between items-center text-xs text-gothPink/70 mb-1">
-                            <span>จำนวนเงิน (THB)</span>
-                            <span id="promptpayBadge" class="bg-gothDark px-2 py-0.5 rounded text-[10px] border border-gothPink/30">
-                                PromptPay: <span id="displayPromptPayId">081-234-5678</span>
+                    <!-- Amount LCD Screen -->
+                    <div class="amount-screen rounded-2xl p-3.5 mb-2.5 text-right relative overflow-hidden">
+                        <div class="flex justify-between items-center text-[11px] text-gothPink mb-1">
+                            <span class="inline-flex items-center gap-1">
+                                <i class="fa-solid fa-coins text-[10px] text-gothPink/90"></i>
+                                <span>จำนวนเงิน (THB)</span>
+                            </span>
+                            <span id="displayPromptPayPreview" class="font-mono bg-gothBlack/35 px-2 py-0.5 rounded-md border border-gothPink/35">
+                                PromptPay: 081-234-5678
                             </span>
                         </div>
                         <div class="flex items-baseline justify-end gap-2">
-                            <span class="text-gothHotPink font-gothic text-2xl">฿</span>
-                            <input 
-                                type="text" 
-                                id="amountInput" 
-                                readonly 
-                                value="0" 
-                                class="bg-transparent text-right text-4xl sm:text-5xl font-bold text-white w-full focus:outline-none tracking-tight font-thai"
-                            />
+                            <span class="text-gothPink font-bold text-xl">฿</span>
+                            <span id="amountDisplay" class="text-3xl sm:text-4xl font-bold text-white tracking-tight break-all">0</span>
                         </div>
-                        <!-- Decorative corner lace dots -->
-                        <div class="absolute bottom-1 left-2 text-[10px] text-gothPink/40">❀ ❁ ❀</div>
-                    </div>
-
-                    <!-- Customer Payment Channels Summary Card -->
-                    <div id="inputPaymentChannelsCard" class="bg-gothCream/90 rounded-2xl p-2.5 mb-3 border border-gothPink text-xs text-gothDark space-y-1">
-                        <div class="flex items-center justify-between text-[11px] font-bold text-gothRose">
-                            <span><i class="fa-solid fa-store mr-1"></i> ช่องทางรับเงินของทางร้าน</span>
-                            <span id="inputShopNameBadge" class="text-gothDark font-semibold truncate max-w-[160px]">Madame Rose Boutique</span>
-                        </div>
-                        <div class="flex justify-between items-center">
-                            <span class="text-gothDark/65">พร้อมเพย์:</span>
-                            <span id="inputPromptPayNumber" class="font-mono font-semibold text-gothBlack">081-234-5678</span>
-                        </div>
-                        <div id="inputBankRow" class="hidden flex justify-between items-start gap-2 pt-1 border-t border-gothPink/40">
-                            <span class="text-gothDark/65 shrink-0">บัญชีธนาคาร:</span>
-                            <span id="inputBankInfo" class="font-mono font-semibold text-gothBlack text-right">-</span>
-                        </div>
-                        <div id="inputTrueMoneyRow" class="hidden flex justify-between items-center pt-1 border-t border-gothPink/40">
-                            <span class="text-gothDark/65">TrueMoney:</span>
-                            <span id="inputTrueMoneyNumber" class="font-mono font-semibold text-amber-700">-</span>
+                        <!-- Decorative Bottom Strip inside LCD -->
+                        <div class="flex items-center justify-between mt-2 pt-1.5 border-t border-gothPink/20 text-[10px] text-gothPink/80">
+                            <span class="font-cute">THB • เงินบาทไทย</span>
+                            <div class="flex gap-1 opacity-80">
+                                <i class="fa-solid fa-star text-[8px] text-gothPink"></i>
+                                <i class="fa-solid fa-star text-[8px] text-gothPink"></i>
+                                <i class="fa-solid fa-star text-[8px] text-gothPink"></i>
+                            </div>
                         </div>
                     </div>
 
-                    <!-- Quick Preset Chips -->
-                    <div class="grid grid-cols-4 gap-1.5 mb-3">
-                        <button onclick="addPreset(50)" class="py-1.5 rounded-xl bg-gothCream border border-gothHotPink/50 text-gothDark font-semibold text-xs hover:bg-gothPink transition active:scale-95">+50</button>
-                        <button onclick="addPreset(100)" class="py-1.5 rounded-xl bg-gothCream border border-gothHotPink/50 text-gothDark font-semibold text-xs hover:bg-gothPink transition active:scale-95">+100</button>
-                        <button onclick="addPreset(500)" class="py-1.5 rounded-xl bg-gothCream border border-gothHotPink/50 text-gothDark font-semibold text-xs hover:bg-gothPink transition active:scale-95">+500</button>
-                        <button onclick="clearAmount()" class="py-1.5 rounded-xl bg-gothDark text-gothPink border border-gothDark font-semibold text-xs hover:bg-gothRose hover:text-white transition active:scale-95">ล้างยอด</button>
+                    <!-- Ornamental Divider -->
+                    <div class="goth-divider mb-2.5">
+                        <i class="fa-solid fa-crown text-[9px]"></i>
+                        <span class="font-cute text-[10px] text-gothDeepRose/80">กดยอดด่วนหรือกรอกตัวเลข</span>
+                        <i class="fa-solid fa-crown text-[9px]"></i>
                     </div>
 
-                    <!-- Custom Gothic Numpad -->
-                    <div class="grid grid-cols-3 gap-2 mb-4">
-                        <button onclick="pressKey('1')" class="numpad-key py-2.5 rounded-xl font-bold text-lg">1</button>
-                        <button onclick="pressKey('2')" class="numpad-key py-2.5 rounded-xl font-bold text-lg">2</button>
-                        <button onclick="pressKey('3')" class="numpad-key py-2.5 rounded-xl font-bold text-lg">3</button>
-                        <button onclick="pressKey('4')" class="numpad-key py-2.5 rounded-xl font-bold text-lg">4</button>
-                        <button onclick="pressKey('5')" class="numpad-key py-2.5 rounded-xl font-bold text-lg">5</button>
-                        <button onclick="pressKey('6')" class="numpad-key py-2.5 rounded-xl font-bold text-lg">6</button>
-                        <button onclick="pressKey('7')" class="numpad-key py-2.5 rounded-xl font-bold text-lg">7</button>
-                        <button onclick="pressKey('8')" class="numpad-key py-2.5 rounded-xl font-bold text-lg">8</button>
-                        <button onclick="pressKey('9')" class="numpad-key py-2.5 rounded-xl font-bold text-lg">9</button>
-                        <button onclick="pressKey('.')" class="numpad-key py-2.5 rounded-xl font-bold text-lg">.</button>
-                        <button onclick="pressKey('0')" class="numpad-key py-2.5 rounded-xl font-bold text-lg">0</button>
-                        <button onclick="backspaceKey()" class="numpad-key py-2.5 rounded-xl font-bold text-lg text-gothRose">
+                    <!-- Quick Add Buttons -->
+                    <div class="grid grid-cols-4 gap-2.5 mb-2.5">
+                        <button onclick="addQuickAmount(50)" class="quick-btn py-2 rounded-xl font-bold text-xs sm:text-sm">+50</button>
+                        <button onclick="addQuickAmount(100)" class="quick-btn py-2 rounded-xl font-bold text-xs sm:text-sm">+100</button>
+                        <button onclick="addQuickAmount(500)" class="quick-btn py-2 rounded-xl font-bold text-xs sm:text-sm">+500</button>
+                        <button onclick="clearAmount()" class="goth-btn-soft py-2 rounded-xl font-bold text-xs sm:text-sm">ล้างยอด</button>
+                    </div>
+
+                    <!-- Numeric Keypad -->
+                    <div class="grid grid-cols-3 gap-2.5 mb-3.5">
+                        <button onclick="appendDigit('1')" class="num-btn py-3 rounded-xl font-bold text-lg">1</button>
+                        <button onclick="appendDigit('2')" class="num-btn py-3 rounded-xl font-bold text-lg">2</button>
+                        <button onclick="appendDigit('3')" class="num-btn py-3 rounded-xl font-bold text-lg">3</button>
+                        <button onclick="appendDigit('4')" class="num-btn py-3 rounded-xl font-bold text-lg">4</button>
+                        <button onclick="appendDigit('5')" class="num-btn py-3 rounded-xl font-bold text-lg">5</button>
+                        <button onclick="appendDigit('6')" class="num-btn py-3 rounded-xl font-bold text-lg">6</button>
+                        <button onclick="appendDigit('7')" class="num-btn py-3 rounded-xl font-bold text-lg">7</button>
+                        <button onclick="appendDigit('8')" class="num-btn py-3 rounded-xl font-bold text-lg">8</button>
+                        <button onclick="appendDigit('9')" class="num-btn py-3 rounded-xl font-bold text-lg">9</button>
+                        <button onclick="appendDigit('.')" class="num-btn py-3 rounded-xl font-bold text-lg">.</button>
+                        <button onclick="appendDigit('0')" class="num-btn py-3 rounded-xl font-bold text-lg">0</button>
+                        <button onclick="backspaceAmount()" class="num-btn py-3 rounded-xl font-bold text-base text-gothRose flex items-center justify-center" aria-label="ลบตัวเลขล่าสุด">
                             <i class="fa-solid fa-delete-left"></i>
                         </button>
                     </div>
 
                     <!-- Generate QR Button -->
                     <button onclick="generatePaymentQR()" class="goth-btn w-full py-3.5 rounded-2xl font-bold text-base flex items-center justify-center gap-2 tracking-wide">
-                        <i class="fa-solid fa-qrcode text-gothHotPink text-lg"></i>
+                        <i class="fa-solid fa-qrcode text-lg"></i>
                         <span>เสกคิวอาร์โค้ดรับเงิน</span>
-                        <i class="fa-solid fa-heart text-gothHotPink text-xs"></i>
+                        <i class="fa-solid fa-crown text-xs"></i>
                     </button>
+
+                    <!-- Subtle Info Strip inside Input Card -->
+                    <div class="mt-2.5 pt-2 border-t border-dashed border-gothPink/80 flex items-center justify-between text-[10px] text-gothDark/65 font-cute px-1">
+                        <span class="inline-flex items-center gap-1">
+                            <i class="fa-solid fa-shield-heart text-gothRose"></i>
+                            <span>พร้อมเพย์มาตรฐาน EMVCo</span>
+                        </span>
+                        <span class="inline-flex items-center gap-1">
+                            <i class="fa-solid fa-sparkles text-gothHotPink"></i>
+                            <span>คำนวณยอดอัตโนมัติ</span>
+                        </span>
+                    </div>
+
+                    <!-- Clear Merchant Note Box on Input View -->
+                    <div id="inputMerchantNoteBox" class="hidden mt-3.5 bg-gothWhite border border-gothHotPink rounded-2xl p-3 text-left shadow-2xs">
+                        <div class="flex items-center gap-1.5 text-xs font-bold text-gothDeepRose mb-1">
+                            <i class="fa-solid fa-circle-info text-gothRose"></i>
+                            <span>หมายเหตุจากทางร้าน</span>
+                        </div>
+                        <p id="inputMerchantNoteText" class="text-xs sm:text-sm text-gothDark font-normal leading-relaxed whitespace-pre-line"></p>
+                    </div>
                 </div>
 
                 <!-- VIEW 2: QR CODE DISPLAY VIEW (Hidden initially) -->
-                <div id="qrView" class="hidden text-center transition-all duration-300">
-                    
+                <div id="qrView" class="hidden text-center transition-all duration-150">
+
                     <!-- Thai QR Payment Header Banner -->
-                    <div class="bg-gothBlack text-white rounded-2xl py-2 px-4 mb-3 border border-gothHotPink flex items-center justify-between shadow">
+                    <div class="amount-screen text-white rounded-2xl py-2 px-4 mb-3 flex items-center justify-between shadow-2xs">
                         <div class="flex items-center gap-2">
-                            <span class="w-2.5 h-2.5 rounded-full bg-gothHotPink animate-ping"></span>
+                            <span class="w-2 h-2 rounded-full bg-gothPink animate-ping"></span>
                             <span class="text-xs font-semibold tracking-wider text-gothPink">THAI QR PROMPTPAY</span>
                         </div>
-                        <span class="text-[11px] bg-gothRose/30 text-gothPink px-2 py-0.5 rounded-full border border-gothHotPink/40">
+                        <span class="text-[11px] bg-gothWhite/15 text-gothWhite px-2 py-0.5 rounded-full border border-gothPink/40">
                             สแกนจ่ายระบุยอดอัตโนมัติ
                         </span>
                     </div>
@@ -563,85 +597,97 @@
                     <!-- Amount Highlight Pill -->
                     <div class="mb-3">
                         <p class="text-xs text-gothDark/70 font-medium">ยอดชำระเงินทั้งหมด</p>
-                        <div class="inline-flex items-baseline justify-center gap-1.5 bg-white px-6 py-1.5 rounded-full border-2 border-gothHotPink shadow-sm mt-1">
+                        <div class="inline-flex items-baseline justify-center gap-1.5 bg-gothWhite px-6 py-1.5 rounded-full border border-gothHotPink shadow-2xs mt-1">
                             <span class="text-gothRose font-bold text-lg">฿</span>
-                            <span id="qrDisplayAmount" class="text-3xl font-extrabold text-gothBlack tracking-tight">0.00</span>
-                            <span class="text-xs text-gothDark/60 font-semibold">บาท</span>
+                            <span id="qrDisplayAmount" class="text-3xl font-extrabold text-gothDark tracking-tight">0.00</span>
+                            <span class="text-xs text-gothDark/65 font-semibold">บาท</span>
                         </div>
                     </div>
 
                     <!-- Decorative Lace QR Frame -->
-                    <div class="relative inline-block p-3 bg-gothBlack rounded-3xl border-4 border-gothPink shadow-xl animate-pulse-glow mb-3">
-                        <!-- Corner Heart Ornaments -->
-                        <i class="fa-solid fa-heart text-gothHotPink text-sm absolute -top-2 -left-2 bg-gothBlack p-1 rounded-full border border-gothPink"></i>
-                        <i class="fa-solid fa-heart text-gothHotPink text-sm absolute -top-2 -right-2 bg-gothBlack p-1 rounded-full border border-gothPink"></i>
-                        <i class="fa-solid fa-heart text-gothHotPink text-sm absolute -bottom-2 -left-2 bg-gothBlack p-1 rounded-full border border-gothPink"></i>
-                        <i class="fa-solid fa-heart text-gothHotPink text-sm absolute -bottom-2 -right-2 bg-gothBlack p-1 rounded-full border border-gothPink"></i>
+                    <div class="relative inline-block p-3 bg-gothWhite rounded-3xl border-2 border-gothHotPink shadow-md animate-pulse-glow mb-3">
+                        <!-- Corner Ornaments -->
+                        <i class="fa-solid fa-gem text-gothRose text-xs absolute -top-2 -left-2 bg-gothWhite p-1 rounded-full border border-gothHotPink"></i>
+                        <i class="fa-solid fa-gem text-gothRose text-xs absolute -top-2 -right-2 bg-gothWhite p-1 rounded-full border border-gothHotPink"></i>
+                        <i class="fa-solid fa-gem text-gothRose text-xs absolute -bottom-2 -left-2 bg-gothWhite p-1 rounded-full border border-gothHotPink"></i>
+                        <i class="fa-solid fa-gem text-gothRose text-xs absolute -bottom-2 -right-2 bg-gothWhite p-1 rounded-full border border-gothHotPink"></i>
 
                         <!-- QR Canvas Target -->
-                        <div id="qrcode" class="bg-white p-2.5 rounded-2xl relative"></div>
+                        <div id="qrcode" class="bg-gothWhite p-2.5 rounded-2xl relative"></div>
 
                         <!-- Center Crown Logo Overlay inside QR -->
                         <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
-                            <div class="w-10 h-10 rounded-full bg-gothBlack border-2 border-gothHotPink flex items-center justify-center shadow-md">
-                                <i class="fa-solid fa-crown text-gothPink text-sm"></i>
+                            <div class="w-10 h-10 rounded-full bg-gothWhite border border-gothHotPink flex items-center justify-center shadow-sm">
+                                <i class="fa-solid fa-crown text-gothRose text-sm"></i>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Receiver Info -->
-                    <div class="bg-gothCream/90 rounded-xl p-2.5 mb-3 border border-gothPink text-xs text-gothDark space-y-1.5">
+                    <!-- Receiver Info (Shown only when QR is generated) -->
+                    <div class="bg-gothWhite rounded-xl p-2.5 mb-3 border border-gothPink text-xs text-gothDark space-y-1.5 shadow-2xs">
                         <div class="flex justify-between items-center">
-                            <span class="text-gothDark/60">ผู้รับเงิน:</span>
-                            <span id="qrShopName" class="font-bold text-gothBlack">Madame Rose Boutique</span>
+                            <span class="text-gothDark/65">ผู้รับเงิน:</span>
+                            <span id="qrShopName" class="font-bold text-gothDark">Madame Rose Boutique</span>
                         </div>
                         <div class="flex justify-between items-center">
-                            <span class="text-gothDark/60">พร้อมเพย์:</span>
-                            <span id="qrPromptPayNumber" class="font-mono font-semibold text-gothRose">081-234-5678</span>
+                            <span class="text-gothDark/65">พร้อมเพย์:</span>
+                            <span id="qrPromptPayNumber" class="font-mono font-semibold text-gothDeepRose">081-234-5678</span>
                         </div>
-                        <div id="qrBankRow" class="flex justify-between items-start gap-2 pt-1 border-t border-gothPink/50">
-                            <span class="text-gothDark/60 shrink-0">บัญชีธนาคาร:</span>
-                            <span id="qrBankInfo" class="font-mono font-semibold text-gothBlack text-right">-</span>
+                        <div id="qrBankRow" class="hidden flex justify-between items-start gap-2 pt-1 border-t border-gothPink/70">
+                            <span class="text-gothDark/65 shrink-0">บัญชีธนาคาร:</span>
+                            <span id="qrBankInfo" class="font-mono font-semibold text-gothDark text-right">-</span>
                         </div>
-                        <div id="qrTrueMoneyRow" class="flex justify-between items-center pt-1 border-t border-gothPink/50">
-                            <span class="text-gothDark/60">TrueMoney:</span>
-                            <span id="qrTrueMoneyNumber" class="font-mono font-semibold text-amber-700">-</span>
+                        <div id="qrTrueMoneyRow" class="hidden flex justify-between items-center pt-1 border-t border-gothPink/70">
+                            <span class="text-gothDark/65">TrueMoney:</span>
+                            <span id="qrTrueMoneyNumber" class="font-mono font-semibold text-gothDeepRose">-</span>
                         </div>
+                    </div>
+
+                    <!-- Clear Merchant Note Box on QR View -->
+                    <div id="qrMerchantNoteBox" class="hidden mb-3 bg-gothWhite border border-gothHotPink rounded-2xl p-3 text-left shadow-2xs">
+                        <div class="flex items-center gap-1.5 text-xs font-bold text-gothDeepRose mb-1">
+                            <i class="fa-solid fa-circle-info text-gothRose"></i>
+                            <span>หมายเหตุจากทางร้าน</span>
+                        </div>
+                        <p id="qrMerchantNoteText" class="text-xs sm:text-sm text-gothDark font-normal leading-relaxed whitespace-pre-line"></p>
                     </div>
 
                     <!-- Action Buttons -->
                     <div class="grid grid-cols-2 gap-2.5 mb-2">
-                        <button onclick="backToEdit()" class="goth-btn-pink py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5">
+                        <button onclick="backToEdit()" class="goth-btn-soft py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5">
                             <i class="fa-solid fa-pen-to-square"></i>
                             <span>แก้ไขราคา</span>
                         </button>
                         <button onclick="confirmPaymentSuccess()" class="goth-btn py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5">
-                            <i class="fa-solid fa-circle-check text-gothHotPink"></i>
+                            <i class="fa-solid fa-circle-check"></i>
                             <span>ชำระเงินเรียบร้อย</span>
                         </button>
                     </div>
-                    <button onclick="downloadQRImage()" class="w-full py-2.5 px-3 rounded-xl bg-white border-2 border-gothHotPink text-gothBlack font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:bg-gothCream transition active:scale-95 shadow-sm">
-                        <i class="fa-solid fa-download text-gothRose"></i>
+                    <button onclick="downloadQRImage()" class="w-full py-2.5 px-3 rounded-xl bg-gothWhite border border-gothHotPink text-gothDeepRose font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:bg-gothCream transition active:scale-95 shadow-2xs">
+                        <i class="fa-solid fa-download"></i>
                         <span>บันทึกรูปภาพ QR</span>
                     </button>
                 </div>
 
                 <!-- VIEW 3: PAYMENT SUCCESS VIEW (Hidden initially) -->
-                <div id="successView" class="hidden text-center py-4 transition-all duration-300">
-                    <div class="w-16 h-16 mx-auto rounded-full bg-gothBlack border-2 border-gothHotPink flex items-center justify-center text-gothPink text-3xl shadow-lg mb-3 animate-bounce">
-                        <i class="fa-solid fa-heart-circle-check"></i>
+                <div id="successView" class="hidden text-center py-4 transition-all duration-150">
+                    <div class="w-16 h-16 mx-auto rounded-full bg-gothWhite border border-gothHotPink flex items-center justify-center text-gothRose text-3xl shadow-sm mb-3">
+                        <i class="fa-solid fa-crown"></i>
                     </div>
-                    <h2 class="font-cute font-bold text-xl text-gothBlack mb-1">รับยอดชำระเรียบร้อยแล้วเจ้าค่ะ</h2>
-                    <p class="text-xs text-gothDark/70 mb-3">ขอบคุณที่อุดหนุนร้านของเรานะคะ 🖤🩷</p>
+                    <h2 class="font-cute font-bold text-xl text-gothDark mb-1">รับยอดชำระเรียบร้อยแล้วเจ้าค่ะ</h2>
+                    <p class="text-xs text-gothDark/70 mb-3 inline-flex items-center justify-center gap-1.5">
+                        <span>ขอบคุณที่อุดหนุนร้านของเรานะคะ</span>
+                        <i class="fa-solid fa-sparkles text-gothRose text-xs"></i>
+                    </p>
 
-                    <div class="bg-white/90 border-2 border-gothPink rounded-2xl p-3 mb-4">
-                        <p class="text-xs text-gothDark/60">ยอดที่รับชำระ</p>
-                        <p id="successAmountDisplay" class="text-2xl font-extrabold text-gothRose">฿0.00</p>
+                    <div class="bg-gothWhite border border-gothPink rounded-2xl p-3 mb-4">
+                        <p class="text-xs text-gothDark/65">ยอดที่รับชำระ</p>
+                        <p id="successAmountDisplay" class="text-2xl font-extrabold text-gothDeepRose">฿0.00</p>
                         <p id="successTimestamp" class="text-[11px] text-gothDark/60 mt-1">-</p>
                     </div>
 
                     <button onclick="resetForNewCustomer()" class="goth-btn w-full py-3 rounded-2xl font-bold text-sm flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-rotate-right text-gothHotPink"></i>
+                        <i class="fa-solid fa-rotate-right"></i>
                         <span>รับรายการถัดไป</span>
                     </button>
                 </div>
@@ -651,47 +697,47 @@
     </main>
 
     <!-- Bottom Decorative Lace Frill & Footer -->
-    <footer class="w-full text-center pb-6 pt-2 z-10">
-        <p class="text-[11px] text-gothPink/60 font-cute">
-            ✦ แตะที่หน้าจอเพื่อโปรยกลีบกุหลาบ & หัวใจโกธิค ✦
+    <footer class="w-full text-center pb-3 pt-2 z-10">
+        <p class="text-[11px] text-gothDeepRose/85 font-cute font-medium">
+            ✦ แตะที่หน้าจอเพื่อโปรยประกายโกธิคชมพู-ขาว ✦
         </p>
     </footer>
-    <div class="lace-top fixed bottom-0 left-0 z-40 opacity-90 pointer-events-none"></div>
+    <div class="lace-top shrink-0 z-30 opacity-95 pointer-events-none"></div>
 
-    <!-- Custom Toast / Message Box (Replaces alert) -->
-    <div id="toastBox" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-4">
-        <div class="bg-gothBlack text-gothWhite border-2 border-gothHotPink px-4 py-2 rounded-full shadow-xl flex items-center gap-2 text-xs font-medium">
-            <i class="fa-solid fa-wand-sparkles text-gothHotPink"></i>
+    <!-- Custom Toast / Message Box -->
+    <div id="toastBox" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-150 transform -translate-y-3">
+        <div class="amount-screen text-white px-4 py-2 rounded-full shadow-lg flex items-center gap-2 text-xs font-medium">
+            <i class="fa-solid fa-wand-sparkles text-gothPink"></i>
             <span id="toastMessage">ข้อความแจ้งเตือน</span>
         </div>
     </div>
 
     <!-- Merchant Settings Modal -->
-    <div id="settingsModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="gothic-card rounded-3xl w-full max-w-sm p-5 animate-float" style="animation: none;">
-            <div class="flex justify-between items-center border-b-2 border-dashed border-gothHotPink pb-2.5 mb-4">
-                <h3 class="font-cute font-bold text-lg text-gothBlack flex items-center gap-2">
+    <div id="settingsModal" class="fixed inset-0 bg-gothBlack/40 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="gothic-card rounded-3xl w-full max-w-sm p-5 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b border-dashed border-gothHotPink pb-2.5 mb-4">
+                <h3 class="font-cute font-bold text-lg text-gothDark flex items-center gap-2">
                     <i class="fa-solid fa-shield-halved text-gothRose"></i> ระบบแอดมินตั้งค่าร้าน
                 </h3>
-                <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-full bg-gothDark text-gothPink flex items-center justify-center hover:bg-gothRose hover:text-white transition">
+                <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-full bg-gothWhite border border-gothPink text-gothRose flex items-center justify-center hover:bg-gothCream transition">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
 
             <!-- Step 1: Admin PIN Login -->
             <div id="adminLoginStep" class="space-y-3 text-left">
-                <div class="bg-gothCream/90 border border-gothPink rounded-xl p-2.5 text-xs text-gothDark">
-                    <p class="font-bold text-gothRose mb-0.5"><i class="fa-solid fa-key mr-1"></i> เฉพาะแอดมินเท่านั้น</p>
+                <div class="bg-gothCream border border-gothPink rounded-xl p-2.5 text-xs text-gothDark">
+                    <p class="font-bold text-gothDeepRose mb-0.5"><i class="fa-solid fa-key mr-1"></i> เฉพาะแอดมินเท่านั้น</p>
                     <p class="text-[11px] text-gothDark/75">กรุณากรอกรหัสผ่านแอดมินเพื่อปลดล็อกการแก้ไขข้อมูลร้านและพร้อมเพย์ (ข้อมูลที่อัปเดตจะแสดงผลกับลูกค้าทุกคนทันที)</p>
                 </div>
 
                 <div>
                     <label class="block text-xs font-bold text-gothDark mb-1">รหัสผ่านแอดมิน (Admin PIN)</label>
-                    <input type="password" id="adminPinInput" maxlength="12" onkeydown="if(event.key==='Enter') verifyAdminPin()" class="w-full px-3.5 py-2 rounded-xl bg-white border-2 border-gothPink focus:border-gothHotPink focus:outline-none text-sm font-mono font-bold tracking-widest" placeholder="กรอกรหัสแอดมิน">
+                    <input type="password" id="adminPinInput" maxlength="12" onkeydown="if(event.key==='Enter') verifyAdminPin()" class="w-full px-3.5 py-2 rounded-xl bg-gothWhite border border-gothHotPink focus:border-gothRose focus:outline-none text-sm font-mono font-bold tracking-widest text-gothDark" placeholder="กรอกรหัสแอดมิน">
                 </div>
 
                 <div class="mt-4 flex gap-2">
-                    <button onclick="closeSettingsModal()" class="flex-1 py-2.5 rounded-xl bg-white border-2 border-gothPink text-gothDark font-bold text-xs hover:bg-gothCream transition">
+                    <button onclick="closeSettingsModal()" class="goth-btn-soft flex-1 py-2.5 rounded-xl font-bold text-xs">
                         ยกเลิก
                     </button>
                     <button onclick="verifyAdminPin()" class="flex-1 goth-btn py-2.5 rounded-xl font-bold text-xs">
@@ -702,52 +748,57 @@
 
             <!-- Step 2: Merchant & Admin Settings Form (Hidden until authenticated) -->
             <div id="adminEditStep" class="hidden">
-                <div class="flex items-center justify-between bg-gothBlack text-gothPink px-3 py-1.5 rounded-xl mb-3 text-[11px]">
-                    <span><i class="fa-solid fa-circle-check text-emerald-400 mr-1"></i> โหมดแอดมินพร้อมใช้งาน</span>
+                <div class="flex items-center justify-between amount-screen text-gothPink px-3 py-1.5 rounded-xl mb-3 text-[11px]">
+                    <span><i class="fa-solid fa-circle-check text-gothPink mr-1"></i> โหมดแอดมินพร้อมใช้งาน</span>
                     <button onclick="lockAdminSession()" class="underline hover:text-white">ล็อกระบบ</button>
                 </div>
 
-                <div id="adminCloudWarning" class="hidden bg-amber-50 border border-amber-300 text-amber-900 rounded-xl p-2 mb-3 text-[11px]">
-                    <i class="fa-solid fa-triangle-exclamation mr-1"></i>
+                <div id="adminCloudWarning" class="hidden bg-gothCream border border-gothHotPink text-gothDark rounded-xl p-2 mb-3 text-[11px]">
+                    <i class="fa-solid fa-triangle-exclamation mr-1 text-gothRose"></i>
                     เครื่องนี้ยังไม่ได้ผูกฐานข้อมูลกลาง หากเปิดที่เครื่องอื่น ข้อมูลที่แก้จะยังไม่ซิงก์ข้ามเครื่องครับ
                 </div>
 
                 <div class="space-y-3 text-left">
                     <div>
                         <label class="block text-xs font-bold text-gothDark mb-1">ชื่อร้าน / ผู้รับเงิน</label>
-                        <input type="text" id="settingShopName" maxlength="50" class="w-full px-3.5 py-2 rounded-xl bg-white border-2 border-gothPink focus:border-gothHotPink focus:outline-none text-sm font-medium" placeholder="เช่น Madame Rose Boutique">
+                        <input type="text" id="settingShopName" maxlength="50" class="w-full px-3.5 py-2 rounded-xl bg-gothWhite border border-gothHotPink focus:border-gothRose focus:outline-none text-sm font-medium text-gothDark" placeholder="เช่น Madame Rose Boutique">
                     </div>
 
                     <div>
                         <label class="block text-xs font-bold text-gothDark mb-1">เบอร์โทรศัพท์ หรือ เลขบัตรประชาชน (PromptPay)</label>
-                        <input type="text" id="settingPromptPayId" maxlength="15" class="w-full px-3.5 py-2 rounded-xl bg-white border-2 border-gothPink focus:border-gothHotPink focus:outline-none text-sm font-mono font-bold" placeholder="เช่น 0812345678">
-                        <p class="text-[10px] text-gothDark/60 mt-1">* รองรับเบอร์มือถือ 10 หลัก หรือเลขประจำตัว 13 หลัก (สร้างมาตรฐาน EMVCo QR สแกนได้ทุกธนาคาร)</p>
+                        <input type="text" id="settingPromptPayId" maxlength="15" class="w-full px-3.5 py-2 rounded-xl bg-gothWhite border border-gothHotPink focus:border-gothRose focus:outline-none text-sm font-mono font-bold text-gothDark" placeholder="เช่น 0812345678">
+                        <p class="text-[10px] text-gothDark/65 mt-1">* รองรับเบอร์มือถือ 10 หลัก หรือเลขประจำตัว 13 หลัก (สร้างมาตรฐาน EMVCo QR สแกนได้ทุกธนาคาร)</p>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <div>
                             <label class="block text-xs font-bold text-gothDark mb-1">ธนาคาร</label>
-                            <input type="text" id="settingBankName" maxlength="40" class="w-full px-3 py-2 rounded-xl bg-white border-2 border-gothPink focus:border-gothHotPink focus:outline-none text-xs font-medium" placeholder="เช่น กสิกรไทย / KBANK">
+                            <input type="text" id="settingBankName" maxlength="40" class="w-full px-3 py-2 rounded-xl bg-gothWhite border border-gothHotPink focus:border-gothRose focus:outline-none text-xs font-medium text-gothDark" placeholder="เช่น กสิกรไทย / KBANK">
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-gothDark mb-1">เลขบัญชีธนาคาร</label>
-                            <input type="text" id="settingBankAccount" maxlength="20" class="w-full px-3 py-2 rounded-xl bg-white border-2 border-gothPink focus:border-gothHotPink focus:outline-none text-xs font-mono font-bold" placeholder="เช่น 123-4-56789-0">
+                            <input type="text" id="settingBankAccount" maxlength="20" class="w-full px-3 py-2 rounded-xl bg-gothWhite border border-gothHotPink focus:border-gothRose focus:outline-none text-xs font-mono font-bold text-gothDark" placeholder="เช่น 123-4-56789-0">
                         </div>
                     </div>
 
                     <div>
                         <label class="block text-xs font-bold text-gothDark mb-1">เบอร์ TrueMoney Wallet</label>
-                        <input type="text" id="settingTrueMoneyId" maxlength="15" class="w-full px-3.5 py-2 rounded-xl bg-white border-2 border-gothPink focus:border-gothHotPink focus:outline-none text-sm font-mono font-bold" placeholder="เช่น 0812345678">
+                        <input type="text" id="settingTrueMoneyId" maxlength="15" class="w-full px-3.5 py-2 rounded-xl bg-gothWhite border border-gothHotPink focus:border-gothRose focus:outline-none text-sm font-mono font-bold text-gothDark" placeholder="เช่น 0812345678">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gothDark mb-1">หมายเหตุถึงลูกค้า (แสดงชัดเจนหน้าเว็บ)</label>
+                        <textarea id="settingMerchantNote" rows="2" maxlength="200" class="w-full px-3.5 py-2 rounded-xl bg-gothWhite border border-gothHotPink focus:border-gothRose focus:outline-none text-xs sm:text-sm font-normal leading-relaxed text-gothDark" placeholder="เช่น กรุณาแนบสลิปทุกครั้ง หรือ ตรวจสอบชื่อบัญชี Madame Rose ก่อนโอน"></textarea>
                     </div>
 
                     <div>
                         <label class="block text-xs font-bold text-gothDark mb-1">เปลี่ยนรหัสผ่านแอดมินใหม่ (ถ้าต้องการ)</label>
-                        <input type="password" id="settingNewAdminPin" maxlength="12" class="w-full px-3.5 py-2 rounded-xl bg-white border-2 border-gothPink focus:border-gothHotPink focus:outline-none text-sm font-mono" placeholder="เว้นว่างไว้หากไม่เปลี่ยน">
+                        <input type="password" id="settingNewAdminPin" maxlength="12" class="w-full px-3.5 py-2 rounded-xl bg-gothWhite border border-gothHotPink focus:border-gothRose focus:outline-none text-sm font-mono text-gothDark" placeholder="เว้นว่างไว้หากไม่เปลี่ยน">
                     </div>
                 </div>
 
                 <div class="mt-5 flex gap-2">
-                    <button onclick="closeSettingsModal()" class="flex-1 py-2.5 rounded-xl bg-white border-2 border-gothPink text-gothDark font-bold text-xs hover:bg-gothCream transition">
+                    <button onclick="closeSettingsModal()" class="goth-btn-soft flex-1 py-2.5 rounded-xl font-bold text-xs">
                         ยกเลิก
                     </button>
                     <button onclick="saveSettings()" class="flex-1 goth-btn py-2.5 rounded-xl font-bold text-xs">
@@ -770,6 +821,7 @@
             bankName: "",
             bankAccount: "",
             trueMoneyId: "",
+            merchantNote: "",
             adminPin: DEFAULT_ADMIN_PIN,
             isAdminAuthenticated: false,
             cloudConnected: false,
@@ -777,497 +829,553 @@
         };
         window.state = state;
 
-        // Initialize UI with saved settings
-        function formatPromptPayDisplay(rawId) {
-            const digits = (rawId || '').replace(/[^0-9]/g, '');
+        function loadLocalMerchantSettings() {
+            try {
+                const saved = localStorage.getItem('gothic_lolita_pay_settings');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed.shopName) state.shopName = parsed.shopName;
+                    if (parsed.promptPayId) state.promptPayId = parsed.promptPayId;
+                    if (typeof parsed.bankName === 'string') state.bankName = parsed.bankName;
+                    if (typeof parsed.bankAccount === 'string') state.bankAccount = parsed.bankAccount;
+                    if (typeof parsed.trueMoneyId === 'string') state.trueMoneyId = parsed.trueMoneyId;
+                    if (typeof parsed.merchantNote === 'string') state.merchantNote = parsed.merchantNote;
+                    if (parsed.adminPin && String(parsed.adminPin).length >= 4) {
+                        state.adminPin = String(parsed.adminPin);
+                    }
+                }
+            } catch (e) {
+                console.warn("Unable to read local settings:", e);
+            }
+        }
+
+        function saveLocalMerchantSettings() {
+            try {
+                localStorage.setItem('gothic_lolita_pay_settings', JSON.stringify({
+                    shopName: state.shopName,
+                    promptPayId: state.promptPayId,
+                    bankName: state.bankName,
+                    bankAccount: state.bankAccount,
+                    trueMoneyId: state.trueMoneyId,
+                    merchantNote: state.merchantNote,
+                    adminPin: state.adminPin
+                }));
+            } catch (e) {
+                console.warn("Unable to save local settings:", e);
+            }
+        }
+
+        function formatPromptPayDisplay(id) {
+            const digits = (id || '').replace(/[^0-9]/g, '');
             if (digits.length === 10) {
                 return `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`;
             }
             if (digits.length === 13) {
                 return `${digits.slice(0, 1)}-${digits.slice(1, 5)}-${digits.slice(5, 10)}-${digits.slice(10, 12)}-${digits.slice(12)}`;
             }
-            return rawId || '-';
+            return digits || '081-234-5678';
         }
-
-        function updateMerchantUI() {
-            document.getElementById('shopNameDisplay').textContent = state.shopName;
-            document.getElementById('inputShopNameBadge').textContent = state.shopName;
-            document.getElementById('qrShopName').textContent = state.shopName;
-            const formattedId = formatPromptPayDisplay(state.promptPayId);
-            document.getElementById('displayPromptPayId').textContent = formattedId;
-            document.getElementById('inputPromptPayNumber').textContent = formattedId;
-            document.getElementById('qrPromptPayNumber').textContent = formattedId;
-
-            const bankRow = document.getElementById('qrBankRow');
-            const bankInfoEl = document.getElementById('qrBankInfo');
-            const inputBankRow = document.getElementById('inputBankRow');
-            const inputBankInfoEl = document.getElementById('inputBankInfo');
-            const cleanBankAcc = (state.bankAccount || '').trim();
-            const cleanBankName = (state.bankName || '').trim();
-            const bankText = cleanBankName ? `${cleanBankName} ${cleanBankAcc}` : cleanBankAcc;
-            if (cleanBankAcc) {
-                bankRow.classList.remove('hidden');
-                bankInfoEl.textContent = bankText;
-                inputBankRow.classList.remove('hidden');
-                inputBankInfoEl.textContent = bankText;
-            } else {
-                bankRow.classList.add('hidden');
-                bankInfoEl.textContent = '-';
-                inputBankRow.classList.add('hidden');
-                inputBankInfoEl.textContent = '-';
-            }
-
-            const tmRow = document.getElementById('qrTrueMoneyRow');
-            const tmEl = document.getElementById('qrTrueMoneyNumber');
-            const inputTmRow = document.getElementById('inputTrueMoneyRow');
-            const inputTmEl = document.getElementById('inputTrueMoneyNumber');
-            const cleanTm = (state.trueMoneyId || '').replace(/[^0-9]/g, '');
-            const formattedTm = formatPromptPayDisplay(cleanTm);
-            if (cleanTm) {
-                tmRow.classList.remove('hidden');
-                tmEl.textContent = formattedTm;
-                inputTmRow.classList.remove('hidden');
-                inputTmEl.textContent = formattedTm;
-            } else {
-                tmRow.classList.add('hidden');
-                tmEl.textContent = '-';
-                inputTmRow.classList.add('hidden');
-                inputTmEl.textContent = '-';
-            }
-        }
-        window.updateMerchantUI = updateMerchantUI;
 
         function updateAdminStatusVisibility() {
             const badge = document.getElementById('syncStatusBadge');
             if (!badge) return;
             if (state.isAdminAuthenticated) {
                 badge.classList.remove('hidden');
+                badge.classList.add('inline-flex');
             } else {
                 badge.classList.add('hidden');
+                badge.classList.remove('inline-flex');
             }
         }
         window.updateAdminStatusVisibility = updateAdminStatusVisibility;
 
-        // ==========================================
-        // 2. SOUND ENGINE (TONE.JS)
-        // ==========================================
-        let synth = null;
-        function initAudio() {
-            if (!synth && typeof Tone !== 'undefined') {
-                synth = new Tone.PolySynth(Tone.Synth, {
-                    oscillator: { type: "sine" },
-                    envelope: { attack: 0.01, decay: 0.15, sustain: 0.05, release: 0.3 }
-                }).toDestination();
-                synth.volume.value = -10;
+        function updateMerchantUI() {
+            const formattedPP = formatPromptPayDisplay(state.promptPayId);
+            const previewEl = document.getElementById('displayPromptPayPreview');
+            if (previewEl) previewEl.textContent = `PromptPay: ${formattedPP}`;
+
+            const qrShopEl = document.getElementById('qrShopName');
+            if (qrShopEl) qrShopEl.textContent = state.shopName || 'Madame Rose Boutique';
+
+            const qrPpEl = document.getElementById('qrPromptPayNumber');
+            if (qrPpEl) qrPpEl.textContent = formattedPP;
+
+            const bankRow = document.getElementById('qrBankRow');
+            const bankInfoEl = document.getElementById('qrBankInfo');
+            const bankNameClean = (state.bankName || '').trim();
+            const bankAccClean = (state.bankAccount || '').trim();
+            if (bankRow && bankInfoEl) {
+                if (bankNameClean || bankAccClean) {
+                    bankRow.classList.remove('hidden');
+                    bankInfoEl.textContent = [bankNameClean, bankAccClean].filter(Boolean).join(' • ');
+                } else {
+                    bankRow.classList.add('hidden');
+                    bankInfoEl.textContent = '-';
+                }
+            }
+
+            const tmRow = document.getElementById('qrTrueMoneyRow');
+            const tmEl = document.getElementById('qrTrueMoneyNumber');
+            const cleanTm = (state.trueMoneyId || '').replace(/[^0-9]/g, '');
+            const formattedTm = formatPromptPayDisplay(cleanTm);
+            if (tmRow && tmEl) {
+                if (cleanTm) {
+                    tmRow.classList.remove('hidden');
+                    tmEl.textContent = formattedTm;
+                } else {
+                    tmRow.classList.add('hidden');
+                    tmEl.textContent = '-';
+                }
+            }
+
+            const noteText = (state.merchantNote || '').trim();
+            const inputNoteBox = document.getElementById('inputMerchantNoteBox');
+            const inputNoteText = document.getElementById('inputMerchantNoteText');
+            const qrNoteBox = document.getElementById('qrMerchantNoteBox');
+            const qrNoteText = document.getElementById('qrMerchantNoteText');
+
+            if (noteText) {
+                if (inputNoteBox && inputNoteText) {
+                    inputNoteBox.classList.remove('hidden');
+                    inputNoteText.textContent = noteText;
+                }
+                if (qrNoteBox && qrNoteText) {
+                    qrNoteBox.classList.remove('hidden');
+                    qrNoteText.textContent = noteText;
+                }
+            } else {
+                if (inputNoteBox) inputNoteBox.classList.add('hidden');
+                if (inputNoteText) inputNoteText.textContent = '';
+                if (qrNoteBox) qrNoteBox.classList.add('hidden');
+                if (qrNoteText) qrNoteText.textContent = '';
             }
         }
+        window.updateMerchantUI = updateMerchantUI;
 
-        function playMagicSound(type = 'tap') {
+        // ==========================================
+        // 2. SOUND EFFECTS (TONE.JS) - CRISP & FAST
+        // ==========================================
+        let synthReady = false;
+        let clickSynth = null;
+        let successSynth = null;
+
+        async function initAudio() {
             if (!state.soundEnabled) return;
             try {
                 if (Tone.context.state !== 'running') {
-                    Tone.start();
+                    await Tone.start();
                 }
-                initAudio();
-                if (!synth) return;
+                if (!synthReady) {
+                    clickSynth = new Tone.Synth({
+                        oscillator: { type: 'triangle' },
+                        envelope: { attack: 0.002, decay: 0.045, sustain: 0, release: 0.04 }
+                    }).toDestination();
+                    clickSynth.volume.value = -13;
 
-                const now = Tone.now();
-                if (type === 'tap') {
-                    const notes = ["C6", "E6", "G6", "B6"];
-                    const randomNote = notes[Math.floor(Math.random() * notes.length)];
-                    synth.triggerAttackRelease(randomNote, "32n", now);
-                } else if (type === 'generate') {
-                    synth.triggerAttackRelease("E5", "16n", now);
-                    synth.triggerAttackRelease("G#5", "16n", now + 0.08);
-                    synth.triggerAttackRelease("B5", "16n", now + 0.16);
-                    synth.triggerAttackRelease("E6", "8n", now + 0.24);
-                } else if (type === 'success') {
-                    synth.triggerAttackRelease(["C5", "E5", "G5"], "8n", now);
-                    synth.triggerAttackRelease(["F5", "A5", "C6"], "8n", now + 0.15);
-                    synth.triggerAttackRelease(["G5", "B5", "D6", "G6"], "4n", now + 0.3);
+                    successSynth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: 'triangle' },
+                        envelope: { attack: 0.01, decay: 0.14, sustain: 0.05, release: 0.25 }
+                    }).toDestination();
+                    successSynth.volume.value = -11;
+
+                    synthReady = true;
                 }
             } catch (e) {
-                // Ignore audio errors on restricted browsers
+                // Ignore audio errors on restricted devices
             }
+        }
+
+        function playClickSound(note = 'C6') {
+            if (!state.soundEnabled) return;
+            initAudio().then(() => {
+                if (synthReady && clickSynth) {
+                    clickSynth.triggerAttackRelease(note, '32n');
+                }
+            });
+        }
+
+        function playSuccessSound() {
+            if (!state.soundEnabled) return;
+            initAudio().then(() => {
+                if (synthReady && successSynth) {
+                    const now = Tone.now();
+                    successSynth.triggerAttackRelease('C5', '16n', now);
+                    successSynth.triggerAttackRelease('E5', '16n', now + 0.07);
+                    successSynth.triggerAttackRelease('G5', '16n', now + 0.14);
+                    successSynth.triggerAttackRelease('C6', '8n', now + 0.21);
+                }
+            });
         }
 
         function toggleSound() {
             state.soundEnabled = !state.soundEnabled;
             const icon = document.getElementById('soundIcon');
             if (state.soundEnabled) {
-                icon.className = "fa-solid fa-volume-high text-xs";
-                showToast("เปิดเสียงเอฟเฟกต์เวทมนตร์แล้ว ✦");
-                playMagicSound('tap');
+                icon.className = 'fa-solid fa-volume-high text-xs';
+                playClickSound('G5');
+                showToast('เปิดเสียงกดปุ่มแล้ว');
             } else {
-                icon.className = "fa-solid fa-volume-xmark text-xs text-gothRose";
-                showToast("ปิดเสียงเอฟเฟกต์แล้ว");
+                icon.className = 'fa-solid fa-volume-xmark text-xs';
+                showToast('ปิดเสียงกดปุ่มแล้ว');
             }
         }
 
         // ==========================================
-        // 3. INTERACTIVE TOUCH / CLICK PARTICLES
+        // 3. PINK & WHITE GOTHIC CLICK SPARKLES
         // ==========================================
-        const gothicSymbols = ['🖤', '🩷', '🥀', '✨', '🎀', '✝️', '🤍', '🌸'];
+        const sparkIcons = [
+            '<i class="fa-solid fa-heart text-gothRose text-base drop-shadow-2xs"></i>',
+            '<i class="fa-solid fa-sparkles text-gothHotPink text-base drop-shadow-2xs"></i>',
+            '<i class="fa-solid fa-crown text-gothRose text-sm drop-shadow-2xs"></i>',
+            '<i class="fa-solid fa-gem text-gothHotPink text-sm drop-shadow-2xs"></i>'
+        ];
 
-        document.addEventListener('pointerdown', function(e) {
-            // Spawn Ripple
-            const ripple = document.createElement('div');
-            ripple.className = 'click-ripple';
-            ripple.style.left = `${e.clientX}px`;
-            ripple.style.top = `${e.clientY}px`;
-            document.body.appendChild(ripple);
-            setTimeout(() => ripple.remove(), 650);
-
-            // Spawn 5 Gothic/Lolita Floating Particles
-            const particleCount = 5;
-            for (let i = 0; i < particleCount; i++) {
-                const p = document.createElement('div');
-                p.className = 'click-particle';
-                p.textContent = gothicSymbols[Math.floor(Math.random() * gothicSymbols.length)];
-                p.style.left = `${e.clientX}px`;
-                p.style.top = `${e.clientY}px`;
-
-                const angle = (Math.PI * 2 * i) / particleCount + (Math.random() * 0.5);
-                const distance = 35 + Math.random() * 45;
-                const tx = Math.cos(angle) * distance;
-                const ty = Math.sin(angle) * distance - 20;
-                const rot = (Math.random() - 0.5) * 90;
-
-                p.style.setProperty('--tx', `${tx}px`);
-                p.style.setProperty('--ty', `${ty}px`);
-                p.style.setProperty('--rot', `${rot}deg`);
-
-                document.body.appendChild(p);
-                setTimeout(() => p.remove(), 850);
-            }
-
-            // Play delicate chime on button clicks
-            if (e.target.closest('button')) {
-                playMagicSound('tap');
-            }
+        document.addEventListener('pointerdown', (e) => {
+            if (e.target.closest('button, input, textarea')) return;
+            const el = document.createElement('div');
+            el.className = 'click-spark';
+            el.innerHTML = sparkIcons[Math.floor(Math.random() * sparkIcons.length)];
+            el.style.left = `${e.clientX}px`;
+            el.style.top = `${e.clientY}px`;
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 360);
         });
 
-        function focusAmountInput() {
-            const input = document.getElementById('amountInput');
-            if (input) input.focus();
-            showToast("กดปุ่มตัวเลขด้านล่างเพื่อระบุยอดเงินได้เลยเจ้าค่ะ 🎀");
-        }
-
-        function updateAmountDisplay() {
-            const input = document.getElementById('amountInput');
-            // Format with commas for integer part
-            const parts = state.amountStr.split('.');
-            parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-            input.value = parts.join('.');
-        }
-
-        function pressKey(key) {
-            if (key === '.') {
-                if (state.amountStr.includes('.')) return;
-                state.amountStr += '.';
-            } else {
-                if (state.amountStr === "0") {
-                    state.amountStr = key;
-                } else {
-                    // Limit to 2 decimal places
-                    if (state.amountStr.includes('.')) {
-                        const decimals = state.amountStr.split('.')[1];
-                        if (decimals.length >= 2) return;
-                    }
-                    // Max 7 integer digits
-                    if (state.amountStr.replace('.', '').length >= 8) return;
-                    state.amountStr += key;
-                }
+        // ==========================================
+        // 4. KEYPAD & AMOUNT LOGIC
+        // ==========================================
+        function formatDisplayNumber(valStr) {
+            if (!valStr || valStr === '0') return '0';
+            if (valStr.endsWith('.')) {
+                const intPart = Number(valStr.slice(0, -1) || '0').toLocaleString('en-US');
+                return `${intPart}.`;
             }
-            updateAmountDisplay();
+            const parts = valStr.split('.');
+            const intFormatted = Number(parts[0] || '0').toLocaleString('en-US');
+            if (parts.length > 1) {
+                return `${intFormatted}.${parts[1]}`;
+            }
+            return intFormatted;
         }
 
-        function backspaceKey() {
+        function refreshAmountScreen() {
+            const disp = document.getElementById('amountDisplay');
+            if (disp) disp.textContent = formatDisplayNumber(state.amountStr);
+        }
+
+        function appendDigit(digit) {
+            playClickSound(digit === '.' ? 'A5' : 'C6');
+
+            if (digit === '.') {
+                if (state.amountStr.includes('.')) return;
+                state.amountStr = state.amountStr + '.';
+                refreshAmountScreen();
+                return;
+            }
+
+            if (state.amountStr.includes('.')) {
+                const decimals = state.amountStr.split('.')[1] || '';
+                if (decimals.length >= 2) return;
+            }
+
+            const numericOnly = state.amountStr.replace('.', '');
+            if (numericOnly.length >= 9) return;
+
+            if (state.amountStr === '0') {
+                state.amountStr = digit;
+            } else {
+                state.amountStr += digit;
+            }
+            refreshAmountScreen();
+        }
+
+        function addQuickAmount(addVal) {
+            playClickSound('E6');
+            const current = parseFloat(state.amountStr) || 0;
+            const next = Math.min(9999999.99, current + addVal);
+            state.amountStr = Number.isInteger(next) ? String(next) : next.toFixed(2).replace(/\.?0+$/, '');
+            refreshAmountScreen();
+        }
+
+        function backspaceAmount() {
+            playClickSound('A4');
             if (state.amountStr.length <= 1) {
-                state.amountStr = "0";
+                state.amountStr = '0';
             } else {
                 state.amountStr = state.amountStr.slice(0, -1);
+                if (state.amountStr === '' || state.amountStr === '-') {
+                    state.amountStr = '0';
+                }
             }
-            updateAmountDisplay();
+            refreshAmountScreen();
         }
 
         function clearAmount() {
-            state.amountStr = "0";
-            updateAmountDisplay();
+            playClickSound('G4');
+            state.amountStr = '0';
+            refreshAmountScreen();
         }
 
-        function addPreset(val) {
-            const current = parseFloat(state.amountStr) || 0;
-            const next = current + val;
-            if (next <= 9999999) {
-                state.amountStr = Number.isInteger(next) ? next.toString() : next.toFixed(2);
-                updateAmountDisplay();
-            }
-        }
-
-        // Support physical keyboard typing
-        document.addEventListener('keydown', (e) => {
-            if (!document.getElementById('settingsModal').classList.contains('hidden')) return;
-            if (!document.getElementById('inputView').classList.contains('hidden')) {
-                if (e.key >= '0' && e.key <= '9') pressKey(e.key);
-                else if (e.key === '.') pressKey('.');
-                else if (e.key === 'Backspace') backspaceKey();
-                else if (e.key === 'Enter') generatePaymentQR();
-            }
-        });
-
         // ==========================================
-        // 5. THAI PROMPTPAY EMVCo QR GENERATOR
+        // 5. EMVCo THAI QR PROMPTPAY PAYLOAD GENERATOR
         // ==========================================
-        // Standard CRC16-CCITT (0xFFFF) calculation required by Thai QR Payment
-        function crc16(data) {
+        function crc16Ccitt(str) {
             let crc = 0xFFFF;
-            for (let i = 0; i < data.length; i++) {
-                crc ^= data.charCodeAt(i) << 8;
+            for (let i = 0; i < str.length; i++) {
+                crc ^= (str.charCodeAt(i) << 8);
                 for (let j = 0; j < 8; j++) {
                     if ((crc & 0x8000) !== 0) {
-                        crc = (crc << 1) ^ 0x1021;
+                        crc = ((crc << 1) ^ 0x1021) & 0xFFFF;
                     } else {
-                        crc = crc << 1;
+                        crc = (crc << 1) & 0xFFFF;
                     }
                 }
             }
-            return (crc & 0xFFFF).toString(16).toUpperCase().padStart(4, '0');
+            return crc.toString(16).toUpperCase().padStart(4, '0');
         }
 
-        function formatTLV(tag, value) {
-            const len = value.length.toString().padStart(2, '0');
+        function tlv(tag, value) {
+            const len = String(value.length).padStart(2, '0');
             return `${tag}${len}${value}`;
         }
 
-        function generatePromptPayPayload(targetId, amount) {
-            const cleanId = targetId.replace(/[^0-9]/g, '');
+        function buildPromptPayPayload(rawId, amountNumber) {
+            const digits = (rawId || '').replace(/[^0-9]/g, '');
+            if (!digits) return null;
+
             let targetTag = '';
+            let formattedTarget = '';
 
-            if (cleanId.length === 10) {
-                // Mobile Number -> 0066 + 9 digits
-                const formattedMobile = '0066' + cleanId.substring(1);
-                targetTag = formatTLV('01', formattedMobile);
-            } else if (cleanId.length === 13) {
-                // National ID / Tax ID
-                targetTag = formatTLV('02', cleanId);
+            if (digits.length === 10) {
+                targetTag = '01';
+                formattedTarget = '0066' + digits.slice(1);
+            } else if (digits.length === 13) {
+                targetTag = '02';
+                formattedTarget = digits;
             } else {
-                // E-Wallet ID (15 digits)
-                targetTag = formatTLV('03', cleanId.padEnd(15, '0'));
+                return null;
             }
 
-            // Merchant Account Information (Tag 29 for PromptPay)
-            const aid = formatTLV('00', 'A000000677010111');
-            const merchantAccountInfo = formatTLV('29', aid + targetTag);
+            const merchantAccountInfo = tlv('00', 'A000000677010111') + tlv(targetTag, formattedTarget);
+            const payloadFormatIndicator = tlv('00', '01');
+            const pointOfInitiation = tlv('01', '12');
+            const merchantAccount = tlv('29', merchantAccountInfo);
+            const currencyCode = tlv('53', '764');
+            const countryCode = tlv('58', 'TH');
 
-            // Dynamic QR (12) when amount is specified
-            const pointOfInitiation = formatTLV('01', amount > 0 ? '12' : '11');
-            const payloadFormat = formatTLV('00', '01');
-            const currencyCode = formatTLV('53', '764'); // 764 = THB
-            const countryCode = formatTLV('58', 'TH');
-
-            let amountTag = '';
-            if (amount > 0) {
-                amountTag = formatTLV('54', amount.toFixed(2));
+            let amountTlv = '';
+            if (typeof amountNumber === 'number' && amountNumber > 0) {
+                amountTlv = tlv('54', amountNumber.toFixed(2));
             }
 
-            // Construct raw payload before CRC
-            const rawPayload = 
-                payloadFormat +
+            const rawPayload =
+                payloadFormatIndicator +
                 pointOfInitiation +
-                merchantAccountInfo +
+                merchantAccount +
                 currencyCode +
-                amountTag +
+                amountTlv +
                 countryCode +
                 '6304';
 
-            const checksum = crc16(rawPayload);
+            const checksum = crc16Ccitt(rawPayload);
             return rawPayload + checksum;
         }
 
         // ==========================================
-        // 6. VIEW TRANSITIONS & ACTIONS
+        // 6. VIEW NAVIGATION & QR RENDERING
         // ==========================================
         function generatePaymentQR() {
-            const numericAmount = parseFloat(state.amountStr);
-            if (isNaN(numericAmount) || numericAmount <= 0) {
-                showToast("กรุณาระบุยอดเงินมากกว่า 0 บาทเจ้าค่ะ 🥀");
+            const amountNum = parseFloat(state.amountStr);
+            if (isNaN(amountNum) || amountNum <= 0) {
+                playClickSound('A4');
+                showToast('กรุณากรอกยอดเงินที่มากกว่า 0 บาทก่อนนะคะ');
                 return;
             }
 
-            const cleanId = state.promptPayId.replace(/[^0-9]/g, '');
-            if (cleanId.length < 10) {
-                showToast("กรุณาตั้งค่าเบอร์พร้อมเพย์ให้ถูกต้องก่อนนะคะ");
-                openSettingsModal();
+            const payload = buildPromptPayPayload(state.promptPayId, amountNum);
+            if (!payload) {
+                playClickSound('A4');
+                showToast('เลขพร้อมเพย์ไม่ถูกต้อง กรุณาตั้งค่าใหม่ในเมนูตั้งค่าร้าน');
                 return;
             }
 
-            // Generate official PromptPay payload with embedded amount
-            const payload = generatePromptPayPayload(cleanId, numericAmount);
+            playClickSound('E6');
+            updateMerchantUI();
 
-            // Render QR Code
-            const qrContainer = document.getElementById('qrcode');
-            qrContainer.innerHTML = '';
-            new QRCode(qrContainer, {
-                text: payload,
-                width: 210,
-                height: 210,
-                colorDark: "#181016", // Gothic Deep Black
-                colorLight: "#ffffff",
-                correctLevel: QRCode.CorrectLevel.H // High error correction for center crown logo
-            });
-
-            // Format display amount
-            const formattedAmount = numericAmount.toLocaleString('en-US', {
+            document.getElementById('qrDisplayAmount').textContent = amountNum.toLocaleString('en-US', {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2
             });
-            document.getElementById('qrDisplayAmount').textContent = formattedAmount;
 
-            // Switch Views
+            const qrContainer = document.getElementById('qrcode');
+            qrContainer.innerHTML = '';
+            try {
+                new QRCode(qrContainer, {
+                    text: payload,
+                    width: 196,
+                    height: 196,
+                    colorDark: '#4a2537',
+                    colorLight: '#fffdfd',
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+            } catch (err) {
+                console.error("QR generation failed:", err);
+                showToast('เกิดข้อผิดพลาดในการสร้างคิวอาร์โค้ด');
+                return;
+            }
+
             document.getElementById('inputView').classList.add('hidden');
+            document.getElementById('successView').classList.add('hidden');
             document.getElementById('qrView').classList.remove('hidden');
-            playMagicSound('generate');
         }
 
         function backToEdit() {
+            playClickSound('C5');
+            document.getElementById('qrView').classList.add('hidden');
+            document.getElementById('successView').classList.add('hidden');
+            document.getElementById('inputView').classList.remove('hidden');
+        }
+
+        function confirmPaymentSuccess() {
+            playSuccessSound();
+            const amountNum = parseFloat(state.amountStr) || 0;
+            document.getElementById('successAmountDisplay').textContent = '฿' + amountNum.toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+
+            const now = new Date();
+            document.getElementById('successTimestamp').textContent = 'บันทึกรายการเมื่อ ' + now.toLocaleString('th-TH', {
+                dateStyle: 'medium',
+                timeStyle: 'short'
+            });
+
+            document.getElementById('qrView').classList.add('hidden');
+            document.getElementById('inputView').classList.add('hidden');
+            document.getElementById('successView').classList.remove('hidden');
+        }
+
+        function resetForNewCustomer() {
+            playClickSound('C6');
+            state.amountStr = '0';
+            refreshAmountScreen();
+            document.getElementById('successView').classList.add('hidden');
             document.getElementById('qrView').classList.add('hidden');
             document.getElementById('inputView').classList.remove('hidden');
         }
 
         function downloadQRImage() {
-            try {
-                const qrContainer = document.getElementById('qrcode');
-                const img = qrContainer.querySelector('img');
-                const canvas = qrContainer.querySelector('canvas');
+            const qrCanvas = document.querySelector('#qrcode canvas');
+            const qrImg = document.querySelector('#qrcode img');
+            let dataUrl = '';
 
-                let dataUrl = '';
-                if (img && img.src) {
-                    dataUrl = img.src;
-                } else if (canvas) {
-                    dataUrl = canvas.toDataURL('image/png');
-                } else {
-                    showToast("ไม่พบรูปภาพคิวอาร์โค้ดเจ้าค่ะ");
-                    return;
-                }
-
-                const amountClean = (parseFloat(state.amountStr) || 0).toFixed(2);
-                const link = document.createElement('a');
-                link.href = dataUrl;
-                link.download = `PromptPay-QR-${amountClean}THB.png`;
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-
-                showToast("บันทึกรูปภาพ QR เรียบร้อยแล้ว 🎀");
-            } catch (e) {
-                showToast("ไม่สามารถบันทึกรูปภาพได้ในขณะนี้");
+            if (qrCanvas) {
+                dataUrl = qrCanvas.toDataURL('image/png');
+            } else if (qrImg && qrImg.src) {
+                dataUrl = qrImg.src;
             }
-        }
 
-        function confirmPaymentSuccess() {
-            const numericAmount = parseFloat(state.amountStr) || 0;
-            const formattedAmount = numericAmount.toLocaleString('en-US', {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2
-            });
-            document.getElementById('successAmountDisplay').textContent = `฿${formattedAmount}`;
-            
-            const now = new Date();
-            document.getElementById('successTimestamp').textContent = 
-                `วันที่ ${now.toLocaleDateString('th-TH')} เวลา ${now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น.`;
-
-            document.getElementById('qrView').classList.add('hidden');
-            document.getElementById('successView').classList.remove('hidden');
-            playMagicSound('success');
-            triggerCelebrationBurst();
-        }
-
-        function resetForNewCustomer() {
-            state.amountStr = "0";
-            updateAmountDisplay();
-            document.getElementById('successView').classList.add('hidden');
-            document.getElementById('inputView').classList.remove('hidden');
-        }
-
-        function triggerCelebrationBurst() {
-            for (let i = 0; i < 18; i++) {
-                setTimeout(() => {
-                    const p = document.createElement('div');
-                    p.className = 'click-particle';
-                    p.textContent = gothicSymbols[Math.floor(Math.random() * gothicSymbols.length)];
-                    p.style.left = `${20 + Math.random() * 60}%`;
-                    p.style.top = `${30 + Math.random() * 40}%`;
-                    p.style.setProperty('--tx', `${(Math.random() - 0.5) * 160}px`);
-                    p.style.setProperty('--ty', `${-60 - Math.random() * 100}px`);
-                    p.style.setProperty('--rot', `${(Math.random() - 0.5) * 180}deg`);
-                    document.body.appendChild(p);
-                    setTimeout(() => p.remove(), 850);
-                }, i * 50);
+            if (!dataUrl) {
+                showToast('ไม่พบรูปภาพคิวอาร์โค้ดสำหรับบันทึก');
+                return;
             }
+
+            playClickSound('G5');
+            const link = document.createElement('a');
+            const amt = (parseFloat(state.amountStr) || 0).toFixed(2);
+            link.download = `promptpay-qr-${amt}.png`;
+            link.href = dataUrl;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            showToast('ดาวน์โหลดรูปภาพ QR เรียบร้อยแล้วค่ะ');
         }
 
         // ==========================================
-        // 7. SETTINGS MODAL & TOAST HELPERS
+        // 7. ADMIN AUTHENTICATION & SETTINGS MODAL
         // ==========================================
-        function syncAdminModalView() {
+        function refreshAdminModalSteps() {
             const loginStep = document.getElementById('adminLoginStep');
             const editStep = document.getElementById('adminEditStep');
-            updateAdminStatusVisibility();
+            const cloudWarn = document.getElementById('adminCloudWarning');
 
             if (state.isAdminAuthenticated) {
                 loginStep.classList.add('hidden');
                 editStep.classList.remove('hidden');
+
                 document.getElementById('settingShopName').value = state.shopName;
                 document.getElementById('settingPromptPayId').value = state.promptPayId;
                 document.getElementById('settingBankName').value = state.bankName || '';
                 document.getElementById('settingBankAccount').value = state.bankAccount || '';
                 document.getElementById('settingTrueMoneyId').value = state.trueMoneyId || '';
+                document.getElementById('settingMerchantNote').value = state.merchantNote || '';
                 document.getElementById('settingNewAdminPin').value = '';
+
+                if (cloudWarn) {
+                    if (state.cloudConnected) {
+                        cloudWarn.classList.add('hidden');
+                    } else {
+                        cloudWarn.classList.remove('hidden');
+                    }
+                }
             } else {
-                editStep.classList.add('hidden');
                 loginStep.classList.remove('hidden');
-                document.getElementById('adminPinInput').value = '';
-                setTimeout(() => document.getElementById('adminPinInput').focus(), 100);
+                editStep.classList.add('hidden');
+                const pinInput = document.getElementById('adminPinInput');
+                if (pinInput) {
+                    pinInput.value = '';
+                    setTimeout(() => pinInput.focus(), 60);
+                }
             }
         }
 
         function openSettingsModal() {
-            syncAdminModalView();
-            const warnEl = document.getElementById('adminCloudWarning');
-            if (warnEl) {
-                warnEl.classList.toggle('hidden', Boolean(state.cloudConnected));
-            }
+            playClickSound('G5');
+            refreshAdminModalSteps();
             document.getElementById('settingsModal').classList.remove('hidden');
         }
 
         function closeSettingsModal() {
+            playClickSound('C5');
             document.getElementById('settingsModal').classList.add('hidden');
         }
 
         function verifyAdminPin() {
-            const enteredPin = document.getElementById('adminPinInput').value.trim();
+            const pinInput = document.getElementById('adminPinInput');
+            const enteredPin = (pinInput ? pinInput.value : '').trim();
+            if (!enteredPin) {
+                playClickSound('A4');
+                showToast('กรุณากรอกรหัสผ่านแอดมินก่อนนะคะ');
+                return;
+            }
             if (enteredPin === state.adminPin) {
                 state.isAdminAuthenticated = true;
-                syncAdminModalView();
-                showToast("ยืนยันตัวตนแอดมินสำเร็จแล้วเจ้าค่ะ 👑");
+                updateAdminStatusVisibility();
+                playClickSound('E6');
+                showToast('เข้าสู่ระบบแอดมินสำเร็จแล้วค่ะ');
+                refreshAdminModalSteps();
             } else {
-                showToast("รหัสผ่านแอดมินไม่ถูกต้องเจ้าค่ะ 🥀");
-                document.getElementById('adminPinInput').value = '';
-                document.getElementById('adminPinInput').focus();
+                playClickSound('A4');
+                showToast('รหัสผ่านแอดมินไม่ถูกต้องค่ะ');
+                if (pinInput) {
+                    pinInput.value = '';
+                    pinInput.focus();
+                }
             }
         }
 
         function lockAdminSession() {
             state.isAdminAuthenticated = false;
-            syncAdminModalView();
-            showToast("ล็อกระบบแอดมินเรียบร้อยแล้ว 🔒");
+            updateAdminStatusVisibility();
+            playClickSound('C5');
+            showToast('ล็อกระบบแอดมินเรียบร้อยแล้วค่ะ');
+            refreshAdminModalSteps();
         }
 
         function saveSettings() {
             if (!state.isAdminAuthenticated) {
-                showToast("กรุณาเข้าสู่ระบบแอดมินก่อนแก้ไขข้อมูล");
-                syncAdminModalView();
+                refreshAdminModalSteps();
+                showToast('กรุณาเข้าสู่ระบบแอดมินก่อนบันทึกค่ะ');
                 return;
             }
 
@@ -1276,14 +1384,30 @@
             const newBankName = document.getElementById('settingBankName').value.trim();
             const newBankAccount = document.getElementById('settingBankAccount').value.trim();
             const newTrueMoneyId = document.getElementById('settingTrueMoneyId').value.replace(/[^0-9]/g, '');
+            const newMerchantNote = document.getElementById('settingMerchantNote').value.trim();
             const newPin = document.getElementById('settingNewAdminPin').value.trim();
 
             if (!newName) {
-                showToast("กรุณากรอกชื่อร้านค้าด้วยนะเจ้าคะ");
+                playClickSound('A4');
+                showToast('กรุณากรอกชื่อร้านหรือชื่อผู้รับเงินด้วยนะคะ');
                 return;
             }
+
             if (newId.length !== 10 && newId.length !== 13) {
-                showToast("กรุณากรอกเบอร์มือถือ 10 หลัก หรือเลขบัตร 13 หลัก");
+                playClickSound('A4');
+                showToast('กรุณากรอกเบอร์พร้อมเพย์ 10 หลัก หรือเลขบัตรฯ 13 หลัก');
+                return;
+            }
+
+            if (newTrueMoneyId && newTrueMoneyId.length !== 10 && newTrueMoneyId.length !== 13) {
+                playClickSound('A4');
+                showToast('เบอร์ TrueMoney Wallet ควรเป็นตัวเลข 10 หรือ 13 หลักค่ะ');
+                return;
+            }
+
+            if (newPin && newPin.length < 4) {
+                playClickSound('A4');
+                showToast('รหัสผ่านแอดมินใหม่ต้องมีอย่างน้อย 4 ตัวอักษรค่ะ');
                 return;
             }
 
@@ -1292,17 +1416,20 @@
             state.bankName = newBankName;
             state.bankAccount = newBankAccount;
             state.trueMoneyId = newTrueMoneyId;
+            state.merchantNote = newMerchantNote;
 
             if (newPin) {
-                if (newPin.length < 4) {
-                    showToast("รหัสแอดมินใหม่ควรมีอย่างน้อย 4 ตัวอักษร");
-                    return;
-                }
                 state.adminPin = newPin;
             }
 
+            saveLocalMerchantSettings();
             updateMerchantUI();
-            closeSettingsModal();
+            playClickSound('E6');
+            document.getElementById('settingsModal').classList.add('hidden');
+
+            if (!document.getElementById('qrView').classList.contains('hidden')) {
+                generatePaymentQR();
+            }
 
             if (typeof window.saveMerchantToCloud === 'function') {
                 window.saveMerchantToCloud(
@@ -1311,39 +1438,45 @@
                     state.adminPin,
                     state.bankName,
                     state.bankAccount,
-                    state.trueMoneyId
+                    state.trueMoneyId,
+                    state.merchantNote
                 ).then((synced) => {
                     if (synced) {
-                        showToast("อัปเดตข้อมูลให้ลูกค้าทุกคนเรียบร้อยแล้ว 🖤🩷");
-                    } else if (!state.cloudConnected) {
-                        showToast("บันทึกบนเครื่องนี้แล้ว (ยังไม่ได้ผูกฐานข้อมูลกลาง)");
+                        showToast('บันทึกและซิงก์ข้อมูลร้านเรียบร้อยแล้วค่ะ');
                     } else {
-                        showToast("อัปเดตข้อมูลบัญชีเรียบร้อยแล้ว 🖤🩷");
+                        showToast('บันทึกบนเครื่องนี้แล้วค่ะ');
                     }
                 });
             } else {
-                showToast("อัปเดตข้อมูลบัญชีเรียบร้อยแล้ว 🖤🩷");
+                showToast('บันทึกข้อมูลร้านเรียบร้อยแล้วค่ะ');
             }
         }
 
-        let toastTimer;
+        // ==========================================
+        // 8. TOAST NOTIFICATION & INITIALIZATION
+        // ==========================================
+        let toastTimer = null;
         function showToast(msg) {
             const box = document.getElementById('toastBox');
-            document.getElementById('toastMessage').textContent = msg;
-            box.classList.remove('opacity-0', '-translate-y-4');
+            const text = document.getElementById('toastMessage');
+            if (!box || !text) return;
+
+            text.textContent = msg;
+            box.classList.remove('opacity-0', '-translate-y-3');
             box.classList.add('opacity-100', 'translate-y-0');
 
             clearTimeout(toastTimer);
             toastTimer = setTimeout(() => {
                 box.classList.remove('opacity-100', 'translate-y-0');
-                box.classList.add('opacity-0', '-translate-y-4');
-            }, 2500);
+                box.classList.add('opacity-0', '-translate-y-3');
+            }, 2200);
         }
 
-        // Initialize on load
         window.addEventListener('DOMContentLoaded', () => {
+            loadLocalMerchantSettings();
+            refreshAmountScreen();
             updateMerchantUI();
-            updateAmountDisplay();
+            updateAdminStatusVisibility();
         });
     </script>
 </body>
