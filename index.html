@@ -61,6 +61,9 @@
                         const data = snapshot.data();
                         if (data.shopName) window.state.shopName = data.shopName;
                         if (data.promptPayId) window.state.promptPayId = data.promptPayId;
+                        if (typeof data.bankName === 'string') window.state.bankName = data.bankName;
+                        if (typeof data.bankAccount === 'string') window.state.bankAccount = data.bankAccount;
+                        if (typeof data.trueMoneyId === 'string') window.state.trueMoneyId = data.trueMoneyId;
                         if (data.adminPin) {
                             window.state.adminPin = String(data.adminPin);
                         } else {
@@ -72,6 +75,9 @@
                         setDoc(merchantDocRef, {
                             shopName: window.state.shopName,
                             promptPayId: window.state.promptPayId,
+                            bankName: window.state.bankName,
+                            bankAccount: window.state.bankAccount,
+                            trueMoneyId: window.state.trueMoneyId,
                             adminPin: DEFAULT_ADMIN_PIN,
                             updatedAt: Date.now()
                         }, { merge: true }).catch(() => {});
@@ -84,12 +90,15 @@
             }
         }
 
-        window.saveMerchantToCloud = async function(newName, newId, newPin) {
+        window.saveMerchantToCloud = async function(newName, newId, newPin, newBankName, newBankAccount, newTrueMoneyId) {
             if (!db || !currentUser || !merchantDocRef) return false;
             try {
                 await setDoc(merchantDocRef, {
                     shopName: newName,
                     promptPayId: newId,
+                    bankName: newBankName,
+                    bankAccount: newBankAccount,
+                    trueMoneyId: newTrueMoneyId,
                     adminPin: newPin,
                     updatedAt: Date.now(),
                     updatedBy: currentUser.uid
@@ -498,14 +507,22 @@
                     </div>
 
                     <!-- Receiver Info -->
-                    <div class="bg-gothCream/90 rounded-xl p-2.5 mb-3 border border-gothPink text-xs text-gothDark">
-                        <div class="flex justify-between items-center mb-1">
+                    <div class="bg-gothCream/90 rounded-xl p-2.5 mb-3 border border-gothPink text-xs text-gothDark space-y-1.5">
+                        <div class="flex justify-between items-center">
                             <span class="text-gothDark/60">ผู้รับเงิน:</span>
                             <span id="qrShopName" class="font-bold text-gothBlack">Madame Rose Boutique</span>
                         </div>
                         <div class="flex justify-between items-center">
                             <span class="text-gothDark/60">พร้อมเพย์:</span>
                             <span id="qrPromptPayNumber" class="font-mono font-semibold text-gothRose">081-234-5678</span>
+                        </div>
+                        <div id="qrBankRow" class="flex justify-between items-start gap-2 pt-1 border-t border-gothPink/50">
+                            <span class="text-gothDark/60 shrink-0">บัญชีธนาคาร:</span>
+                            <span id="qrBankInfo" class="font-mono font-semibold text-gothBlack text-right">-</span>
+                        </div>
+                        <div id="qrTrueMoneyRow" class="flex justify-between items-center pt-1 border-t border-gothPink/50">
+                            <span class="text-gothDark/60">TrueMoney:</span>
+                            <span id="qrTrueMoneyNumber" class="font-mono font-semibold text-amber-700">-</span>
                         </div>
                     </div>
 
@@ -599,6 +616,22 @@
                         <p class="text-[10px] text-gothDark/60 mt-1">* รองรับเบอร์มือถือ 10 หลัก หรือเลขประจำตัว 13 หลัก (สร้างมาตรฐาน EMVCo QR สแกนได้ทุกธนาคาร)</p>
                     </div>
 
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-xs font-bold text-gothDark mb-1">ธนาคาร</label>
+                            <input type="text" id="settingBankName" maxlength="40" class="w-full px-3 py-2 rounded-xl bg-white border-2 border-gothPink focus:border-gothHotPink focus:outline-none text-xs font-medium" placeholder="เช่น กสิกรไทย / KBANK">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gothDark mb-1">เลขบัญชีธนาคาร</label>
+                            <input type="text" id="settingBankAccount" maxlength="20" class="w-full px-3 py-2 rounded-xl bg-white border-2 border-gothPink focus:border-gothHotPink focus:outline-none text-xs font-mono font-bold" placeholder="เช่น 123-4-56789-0">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gothDark mb-1">เบอร์ TrueMoney Wallet</label>
+                        <input type="text" id="settingTrueMoneyId" maxlength="15" class="w-full px-3.5 py-2 rounded-xl bg-white border-2 border-gothPink focus:border-gothHotPink focus:outline-none text-sm font-mono font-bold" placeholder="เช่น 0812345678">
+                    </div>
+
                     <div>
                         <label class="block text-xs font-bold text-gothDark mb-1">เปลี่ยนรหัสผ่านแอดมินใหม่ (ถ้าต้องการ)</label>
                         <input type="password" id="settingNewAdminPin" maxlength="12" class="w-full px-3.5 py-2 rounded-xl bg-white border-2 border-gothPink focus:border-gothHotPink focus:outline-none text-sm font-mono" placeholder="เว้นว่างไว้หากไม่เปลี่ยน">
@@ -626,6 +659,9 @@
             amountStr: "0",
             shopName: "Madame Rose Boutique",
             promptPayId: "0812345678",
+            bankName: "",
+            bankAccount: "",
+            trueMoneyId: "",
             adminPin: DEFAULT_ADMIN_PIN,
             isAdminAuthenticated: false,
             soundEnabled: true
@@ -639,6 +675,29 @@
             const formattedId = formatPromptPayDisplay(state.promptPayId);
             document.getElementById('displayPromptPayId').textContent = formattedId;
             document.getElementById('qrPromptPayNumber').textContent = formattedId;
+
+            const bankRow = document.getElementById('qrBankRow');
+            const bankInfoEl = document.getElementById('qrBankInfo');
+            const cleanBankAcc = (state.bankAccount || '').trim();
+            const cleanBankName = (state.bankName || '').trim();
+            if (cleanBankAcc) {
+                bankRow.classList.remove('hidden');
+                bankInfoEl.textContent = cleanBankName ? `${cleanBankName} ${cleanBankAcc}` : cleanBankAcc;
+            } else {
+                bankRow.classList.add('hidden');
+                bankInfoEl.textContent = '-';
+            }
+
+            const tmRow = document.getElementById('qrTrueMoneyRow');
+            const tmEl = document.getElementById('qrTrueMoneyNumber');
+            const cleanTm = (state.trueMoneyId || '').replace(/[^0-9]/g, '');
+            if (cleanTm) {
+                tmRow.classList.remove('hidden');
+                tmEl.textContent = formatPromptPayDisplay(cleanTm);
+            } else {
+                tmRow.classList.add('hidden');
+                tmEl.textContent = '-';
+            }
         }
         window.updateMerchantUI = updateMerchantUI;
 
@@ -1018,6 +1077,9 @@
                 editStep.classList.remove('hidden');
                 document.getElementById('settingShopName').value = state.shopName;
                 document.getElementById('settingPromptPayId').value = state.promptPayId;
+                document.getElementById('settingBankName').value = state.bankName || '';
+                document.getElementById('settingBankAccount').value = state.bankAccount || '';
+                document.getElementById('settingTrueMoneyId').value = state.trueMoneyId || '';
                 document.getElementById('settingNewAdminPin').value = '';
             } else {
                 editStep.classList.add('hidden');
@@ -1064,6 +1126,9 @@
 
             const newName = document.getElementById('settingShopName').value.trim();
             const newId = document.getElementById('settingPromptPayId').value.replace(/[^0-9]/g, '');
+            const newBankName = document.getElementById('settingBankName').value.trim();
+            const newBankAccount = document.getElementById('settingBankAccount').value.trim();
+            const newTrueMoneyId = document.getElementById('settingTrueMoneyId').value.replace(/[^0-9]/g, '');
             const newPin = document.getElementById('settingNewAdminPin').value.trim();
 
             if (!newName) {
@@ -1077,6 +1142,9 @@
 
             state.shopName = newName;
             state.promptPayId = newId;
+            state.bankName = newBankName;
+            state.bankAccount = newBankAccount;
+            state.trueMoneyId = newTrueMoneyId;
 
             if (newPin) {
                 if (newPin.length < 4) {
@@ -1090,15 +1158,22 @@
             closeSettingsModal();
 
             if (typeof window.saveMerchantToCloud === 'function') {
-                window.saveMerchantToCloud(state.shopName, state.promptPayId, state.adminPin).then((synced) => {
+                window.saveMerchantToCloud(
+                    state.shopName,
+                    state.promptPayId,
+                    state.adminPin,
+                    state.bankName,
+                    state.bankAccount,
+                    state.trueMoneyId
+                ).then((synced) => {
                     if (synced) {
                         showToast("อัปเดตข้อมูลให้ลูกค้าทุกคนเรียบร้อยแล้ว 🖤🩷");
                     } else {
-                        showToast("อัปเดตข้อมูลพร้อมเพย์เรียบร้อยแล้ว 🖤🩷");
+                        showToast("อัปเดตข้อมูลบัญชีเรียบร้อยแล้ว 🖤🩷");
                     }
                 });
             } else {
-                showToast("อัปเดตข้อมูลพร้อมเพย์เรียบร้อยแล้ว 🖤🩷");
+                showToast("อัปเดตข้อมูลบัญชีเรียบร้อยแล้ว 🖤🩷");
             }
         }
 
