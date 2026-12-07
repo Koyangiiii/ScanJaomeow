@@ -973,11 +973,17 @@
             if (!db || !currentUser || !merchantDocRef) return false;
             try {
                 setAdminSyncIndicator('syncing', 'กำลังบันทึกขึ้นคลาวด์...');
-                await setDoc(merchantDocRef, {
-                    ...payload,
-                    updatedAt: Date.now(),
-                    updatedBy: currentUser.uid
-                }, { merge: true });
+                const timeoutPromise = new Promise((_, reject) =>
+                    setTimeout(() => reject(new Error('timeout')), 3500)
+                );
+                await Promise.race([
+                    setDoc(merchantDocRef, {
+                        ...payload,
+                        updatedAt: Date.now(),
+                        updatedBy: currentUser.uid
+                    }, { merge: true }),
+                    timeoutPromise
+                ]);
                 setAdminSyncIndicator('online', 'ซิงก์ข้อมูลแอดมินเรียบร้อย');
                 return true;
             } catch (err) {
@@ -1661,8 +1667,17 @@
             saveLocalMerchantSettings();
             updateMerchantUI();
 
+            const qrView = document.getElementById('qrView');
+            if (qrView && !qrView.classList.contains('hidden')) {
+                generatePaymentQR();
+            }
+
+            playClickSound('E6');
+            closeAdminModal();
+            showToast('บันทึกข้อมูลเรียบร้อยแล้ว');
+
             if (typeof window.saveMerchantToCloud === 'function') {
-                await window.saveMerchantToCloud({
+                window.saveMerchantToCloud({
                     shopName: state.shopName,
                     promptPayId: state.promptPayId,
                     bankName: state.bankName,
@@ -1673,10 +1688,6 @@
                     adminPin: state.adminPin
                 });
             }
-
-            playClickSound('E6');
-            closeAdminModal();
-            showToast('บันทึกข้อมูลเรียบร้อยแล้ว');
         }
 
         loadLocalMerchantSettings();
