@@ -555,20 +555,12 @@
                     </button>
                 </div>
 
-                <!-- Clear + Generate QR -->
-                <div class="grid grid-cols-4 gap-2 pt-0.5">
-                    <button
-                        type="button"
-                        data-key="Clear"
-                        onclick="clearAmount()"
-                        class="col-span-1 py-3 rounded-2xl bg-white border border-gothRoseSoft text-gothDeepRose font-semibold text-xs sm:text-sm hover:bg-gothBlush transition cursor-pointer"
-                    >
-                        ล้าง C
-                    </button>
+                <!-- Generate QR -->
+                <div class="pt-0.5">
                     <button
                         type="button"
                         onclick="generatePaymentQR()"
-                        class="generate-btn col-span-3 py-3 rounded-2xl font-bold text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer"
+                        class="generate-btn w-full py-3 rounded-2xl font-bold text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer"
                     >
                         <i class="fa-solid fa-qrcode"></i>
                         <span>สร้างคิวอาร์พร้อมเพย์</span>
