@@ -31,16 +31,14 @@
         // =========================================================================
         // ตั้งค่าฐานข้อมูลกลาง (ใส่ Config ของโปรเจกต์คุณที่นี่เพื่อให้ทุกเครื่องซิงก์ตรงกัน)
         // =========================================================================
-        const MANUAL_FIREBASE_CONFIG = null;
-        // ตัวอย่าง:
-        // const MANUAL_FIREBASE_CONFIG = {
-        //     apiKey: "AIzaSy...",
-        //     authDomain: "your-project.firebaseapp.com",
-        //     projectId: "your-project-id",
-        //     storageBucket: "your-project.appspot.com",
-        //     messagingSenderId: "123456789",
-        //     appId: "1:123456789:web:abcdef"
-        // };
+        const MANUAL_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyBZ8GfsaDcdC7HSD0Kzvs5T_NWBAymncv8",
+            authDomain: "scanme-cd9a8.firebaseapp.com",
+            projectId: "scanme-cd9a8",
+            storageBucket: "scanme-cd9a8.firebasestorage.app",
+            messagingSenderId: "194877546971",
+            appId: "1:194877546971:web:bb3732566ab56ffc1087fe"
+        };
         const MANUAL_APP_ID = "noir-rose-gothic-pay";
 
         const DEFAULT_ADMIN_PIN = "01082546";
@@ -48,6 +46,35 @@
         let auth = null;
         let currentUser = null;
         let merchantDocRef = null;
+
+        function resolveFirebaseConfig() {
+            if (MANUAL_FIREBASE_CONFIG && MANUAL_FIREBASE_CONFIG.apiKey && MANUAL_FIREBASE_CONFIG.projectId) {
+                return {
+                    config: MANUAL_FIREBASE_CONFIG,
+                    appId: MANUAL_APP_ID || MANUAL_FIREBASE_CONFIG.projectId
+                };
+            }
+            if (typeof window.__firebase_config === 'string' && window.__firebase_config.trim()) {
+                try {
+                    const parsed = JSON.parse(window.__firebase_config);
+                    if (parsed && parsed.apiKey && parsed.projectId) {
+                        return {
+                            config: parsed,
+                            appId: window.__app_id || parsed.projectId
+                        };
+                    }
+                } catch (e) {
+                    console.warn("Invalid __firebase_config JSON:", e);
+                }
+            }
+            if (window.__firebase_config && typeof window.__firebase_config === 'object' && window.__firebase_config.apiKey) {
+                return {
+                    config: window.__firebase_config,
+                    appId: window.__app_id || window.__firebase_config.projectId
+                };
+            }
+            return null;
+        }
 
         function setSyncStatus(connected, label) {
             window.state.cloudConnected = connected;
@@ -58,10 +85,69 @@
                 badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>${label || 'ซิงก์ข้อมูลกลางแล้ว'}</span>`;
             } else {
                 badge.className = "text-[10px] px-2 py-0.5 rounded-full bg-gothDark text-gothPink/70 border border-gothPink/30 flex items-center gap-1";
-                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span>${label || 'โหมดออฟไลน์/เครื่องเดี่ยว'}</span>`;
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span>${label || 'ยังไม่ผูกฐานข้อมูลกลาง'}</span>`;
             }
             if (window.updateAdminStatusVisibility) {
                 window.updateAdminStatusVisibility();
+            }
+        }
+
+        async function initCloudMerchantSync() {
+            const resolved = resolveFirebaseConfig();
+            if (!resolved) {
+                setSyncStatus(false, 'ยังไม่ผูกฐานข้อมูลกลาง');
+                return;
+            }
+
+            try {
+                const app = initializeApp(resolved.config);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof window.__initial_auth_token === 'string' && window.__initial_auth_token.trim()) {
+                    await signInWithCustomToken(auth, window.__initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                currentUser = auth.currentUser;
+                merchantDocRef = doc(db, 'artifacts', resolved.appId, 'public', 'data', 'merchant_settings', 'main');
+
+                onSnapshot(merchantDocRef, (snapshot) => {
+                    if (snapshot.exists()) {
+                        const data = snapshot.data();
+                        if (typeof data.shopName === 'string' && data.shopName.trim()) {
+                            window.state.shopName = data.shopName.trim();
+                        }
+                        if (typeof data.promptPayId === 'string' && data.promptPayId.trim()) {
+                            window.state.promptPayId = data.promptPayId.trim();
+                        }
+                        if (typeof data.bankName === 'string') {
+                            window.state.bankName = data.bankName.trim();
+                        }
+                        if (typeof data.bankAccount === 'string') {
+                            window.state.bankAccount = data.bankAccount.trim();
+                        }
+                        if (typeof data.trueMoneyId === 'string') {
+                            window.state.trueMoneyId = data.trueMoneyId.trim();
+                        }
+                        if (typeof data.adminPin === 'string' && data.adminPin.trim().length >= 4) {
+                            window.state.adminPin = data.adminPin.trim();
+                        } else {
+                            window.state.adminPin = DEFAULT_ADMIN_PIN;
+                        }
+                        if (window.updateMerchantUI) {
+                            window.updateMerchantUI();
+                        }
+                    }
+                    setSyncStatus(true, 'ซิงก์เรียลไทม์แล้ว');
+                }, (error) => {
+                    console.error("Firestore snapshot error:", error);
+                    setSyncStatus(false, 'เชื่อมต่อฐานข้อมูลไม่สำเร็จ');
+                });
+            } catch (err) {
+                console.error("Firebase init failed:", err);
+                setSyncStatus(false, 'ตั้งค่าฐานข้อมูลไม่สำเร็จ');
             }
         }
 
@@ -761,6 +847,9 @@
             }
         }
         window.updateAdminStatusVisibility = updateAdminStatusVisibility;
+
+        // ==========================================
+        // 2. SOUND ENGINE (TONE.JS)
         // ==========================================
         let synth = null;
         function initAudio() {
