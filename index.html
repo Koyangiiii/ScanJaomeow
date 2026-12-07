@@ -634,15 +634,19 @@
                     </div>
                 </div>
 
-                <!-- Save QR Image Button -->
-                <button
-                    type="button"
-                    onclick="downloadQRCodeImage()"
-                    class="w-full py-2.5 rounded-2xl bg-white border border-gothRoseSoft text-gothDeepRose font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm hover:bg-gothBlush transition cursor-pointer"
-                >
-                    <i class="fa-solid fa-download"></i>
-                    <span>บันทึกรูปคิวอาร์โค้ด</span>
-                </button>
+                <!-- Save QR Image Button & Download Status -->
+                <div class="space-y-1.5">
+                    <button
+                        type="button"
+                        id="downloadQrBtn"
+                        onclick="downloadQRCodeImage()"
+                        class="w-full py-2.5 rounded-2xl bg-white border border-gothRoseSoft text-gothDeepRose font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm hover:bg-gothBlush transition cursor-pointer"
+                    >
+                        <i id="downloadQrIcon" class="fa-solid fa-download"></i>
+                        <span id="downloadQrBtnText">บันทึกรูปคิวอาร์โค้ด</span>
+                    </button>
+                    <div id="downloadStatusBox" class="hidden px-3 py-2 rounded-xl bg-gothCream border border-gothRoseSoft/80 text-center text-[11px] font-medium text-gothDeepRose"></div>
+                </div>
 
                 <button
                     type="button"
@@ -950,6 +954,7 @@
         let currentUser = null;
         let merchantDocRef = null;
         let unsubscribeSnapshot = null;
+        window.isCloudConfigured = Boolean(firebaseConfig);
 
         function setAdminSyncIndicator(statusType, message) {
             const dot = document.getElementById('syncDot');
@@ -995,6 +1000,11 @@
             if (typeof window.saveLocalMerchantSettings === 'function') window.saveLocalMerchantSettings();
             if (typeof window.updateMerchantUI === 'function') window.updateMerchantUI();
             if (typeof window.populateAdminInputs === 'function') window.populateAdminInputs();
+
+            const qrView = document.getElementById('qrView');
+            if (qrView && !qrView.classList.contains('hidden') && typeof window.generatePaymentQR === 'function') {
+                window.generatePaymentQR(true);
+            }
         }
 
         async function startRealtimeSync(user) {
@@ -1028,7 +1038,10 @@
         }
 
         window.saveMerchantToCloud = async function (payload) {
-            if (!db || !merchantDocRef) return false;
+            if (!db || !merchantDocRef) {
+                setAdminSyncIndicator('offline', 'บันทึกเฉพาะเครื่องนี้ (ยังไม่ใส่ Firebase Config)');
+                return false;
+            }
             try {
                 if (!currentUser && auth) {
                     if (typeof window.__initial_auth_token === 'string' && window.__initial_auth_token.trim()) {
@@ -1040,25 +1053,25 @@
                 }
                 if (!currentUser) return false;
 
-                setAdminSyncIndicator('syncing', 'กำลังบันทึกขึ้นคลาวด์...');
+                setAdminSyncIndicator('syncing', 'กำลังซิงก์ข้อมูลขึ้นคลาวด์...');
                 await setDoc(merchantDocRef, {
                     ...payload,
                     updatedAt: Date.now(),
                     updatedBy: currentUser.uid
                 }, { merge: true });
 
-                setAdminSyncIndicator('online', 'ซิงก์ข้อมูลแอดมินเรียบร้อย');
+                setAdminSyncIndicator('online', 'ซิงก์ข้อมูลข้ามเครื่องเรียบร้อย');
                 return true;
             } catch (err) {
                 console.error('Cloud save error:', err);
-                setAdminSyncIndicator('offline', 'บันทึกในเครื่องแล้ว');
+                setAdminSyncIndicator('offline', 'ซิงก์คลาวด์ไม่สำเร็จ (บันทึกในเครื่องแล้ว)');
                 return false;
             }
         };
 
         async function initCloudSync() {
             if (!firebaseConfig) {
-                setAdminSyncIndicator('offline', 'โหมดใช้งานในเครื่อง (ยังไม่ตั้งค่าคลาวด์)');
+                setAdminSyncIndicator('offline', 'โหมดเฉพาะเครื่องนี้ (ยังไม่ผูก Firebase)');
                 return;
             }
 
@@ -1559,36 +1572,42 @@
             }, { passive: true });
         })();
 
-        function generatePaymentQR() {
+        function generatePaymentQR(silent = false) {
             const amountNum = parseFloat(state.amountStr) || 0;
             if (amountNum <= 0) {
-                playClickSound('G4');
-                showToast('กรุณากรอกยอดเงินที่มากกว่า 0 บาท');
+                if (!silent) {
+                    playClickSound('G4');
+                    showToast('กรุณากรอกยอดเงินที่มากกว่า 0 บาท');
+                }
                 return;
             }
 
             const payload = window.buildPromptPayPayload(state.promptPayId, amountNum);
             if (!payload) {
-                playClickSound('G4');
-                showToast('เลขพร้อมเพย์ยังไม่ถูกต้อง กรุณาตั้งค่าในเมนูแอดมิน');
+                if (!silent) {
+                    playClickSound('G4');
+                    showToast('เลขพร้อมเพย์ยังไม่ถูกต้อง กรุณาตั้งค่าในเมนูแอดมิน');
+                }
                 return;
             }
 
             const qrContainer = document.getElementById('qrcodeCanvas');
             if (!qrContainer || typeof QRCode === 'undefined') return;
-
             qrContainer.innerHTML = '';
+
             new QRCode(qrContainer, {
                 text: payload,
-                width: 212,
-                height: 212,
+                width: 220,
+                height: 220,
                 colorDark: '#3d222d',
                 colorLight: '#ffffff',
                 correctLevel: QRCode.CorrectLevel.M
             });
 
-            document.getElementById('qrAmountDisplay').textContent =
-                `฿${amountNum.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            document.getElementById('qrAmountDisplay').textContent = `฿${amountNum.toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            })}`;
             document.getElementById('qrShopNameDisplay').textContent = state.shopName || 'Madame Rose Boutique';
             document.getElementById('qrPromptPayId').textContent = formatPhoneOrId(state.promptPayId);
 
@@ -1597,17 +1616,20 @@
             const bankAccNameRow = document.getElementById('qrBankAccountNameRow');
             const bankAccNameEl = document.getElementById('qrBankAccountName');
 
-            const bName = (state.bankName || '').trim();
-            const bAcc = (state.bankAccount || '').trim();
-            const bAccName = (state.bankAccountName || '').trim();
+            const bankName = (state.bankName || '').trim();
+            const bankAcc = (state.bankAccount || '').trim();
+            const bankAccName = (state.bankAccountName || '').trim();
 
-            if (bName || bAcc || bAccName) {
+            if (bankName || bankAcc || bankAccName) {
                 bankSection.classList.remove('hidden');
-                const summaryParts = [bName, bAcc].filter(Boolean);
-                bankSummary.textContent = summaryParts.length > 0 ? summaryParts.join(' • ') : '-';
-                if (bAccName) {
+                const parts = [];
+                if (bankName) parts.push(bankName);
+                if (bankAcc) parts.push(bankAcc);
+                bankSummary.textContent = parts.length > 0 ? parts.join(' • ') : '-';
+
+                if (bankAccName) {
                     bankAccNameRow.classList.remove('hidden');
-                    bankAccNameEl.textContent = bAccName;
+                    bankAccNameEl.textContent = bankAccName;
                 } else {
                     bankAccNameRow.classList.add('hidden');
                 }
@@ -1654,10 +1676,13 @@
                 notesList.innerHTML = '';
             }
 
-            playClickSound('E6');
+            if (!silent) playClickSound('E6');
+            const dlStatusBox = document.getElementById('downloadStatusBox');
+            if (dlStatusBox) dlStatusBox.classList.add('hidden');
             document.getElementById('calculatorView').classList.add('hidden');
             document.getElementById('qrView').classList.remove('hidden');
         }
+        window.generatePaymentQR = generatePaymentQR;
 
         function backToCalculator() {
             playClickSound('C5');
@@ -1666,74 +1691,129 @@
             refreshAmountScreen();
         }
 
+        function setDownloadStatus(type, htmlContent) {
+            const btn = document.getElementById('downloadQrBtn');
+            const icon = document.getElementById('downloadQrIcon');
+            const btnText = document.getElementById('downloadQrBtnText');
+            const statusBox = document.getElementById('downloadStatusBox');
+
+            if (type === 'loading') {
+                if (btn) btn.disabled = true;
+                if (icon) icon.className = 'fa-solid fa-spinner fa-spin';
+                if (btnText) btnText.textContent = 'กำลังเตรียมรูปคิวอาร์โค้ด...';
+                if (statusBox) {
+                    statusBox.classList.remove('hidden');
+                    statusBox.innerHTML = `<i class="fa-solid fa-hourglass-half mr-1"></i>${htmlContent}`;
+                }
+            } else if (type === 'done') {
+                if (btn) btn.disabled = false;
+                if (icon) icon.className = 'fa-solid fa-circle-check text-emerald-600';
+                if (btnText) btnText.textContent = 'บันทึกรูปคิวอาร์โค้ดอีกครั้ง';
+                if (statusBox) {
+                    statusBox.classList.remove('hidden');
+                    statusBox.innerHTML = htmlContent;
+                }
+            } else {
+                if (btn) btn.disabled = false;
+                if (icon) icon.className = 'fa-solid fa-triangle-exclamation text-rose-500';
+                if (btnText) btnText.textContent = 'ลองบันทึกรูปอีกครั้ง';
+                if (statusBox) {
+                    statusBox.classList.remove('hidden');
+                    statusBox.innerHTML = htmlContent;
+                }
+            }
+        }
+
         function downloadQRCodeImage() {
             const amountNum = parseFloat(state.amountStr) || 0;
             const qrContainer = document.getElementById('qrcodeCanvas');
             if (!qrContainer) return;
 
             const sourceEl = qrContainer.querySelector('canvas') || qrContainer.querySelector('img');
-            if (!sourceEl) return;
-
-            try {
-                const filledNotes = getFilledNotes();
-                const extraNotesHeight = filledNotes.length > 0 ? (24 + filledNotes.length * 22) : 0;
-                const exportWidth = 420;
-                const exportHeight = 490 + extraNotesHeight;
-                const outCanvas = document.createElement('canvas');
-                outCanvas.width = exportWidth;
-                outCanvas.height = exportHeight;
-                const ctx = outCanvas.getContext('2d');
-                if (!ctx) return;
-
-                ctx.fillStyle = '#fff9fb';
-                ctx.fillRect(0, 0, exportWidth, exportHeight);
-
-                ctx.strokeStyle = '#e3c2cf';
-                ctx.lineWidth = 4;
-                ctx.strokeRect(14, 14, exportWidth - 28, exportHeight - 28);
-
-                ctx.fillStyle = '#3d222d';
-                ctx.font = 'bold 21px Prompt, sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillText(state.shopName || 'Madame Rose Boutique', exportWidth / 2, 56);
-
-                ctx.fillStyle = '#8c425e';
-                ctx.font = 'bold 30px Prompt, sans-serif';
-                ctx.fillText(`฿${amountNum.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, exportWidth / 2, 96);
-
-                const qrSize = 264;
-                const qrX = (exportWidth - qrSize) / 2;
-                const qrY = 120;
-                ctx.fillStyle = '#ffffff';
-                ctx.fillRect(qrX - 10, qrY - 10, qrSize + 20, qrSize + 20);
-                ctx.drawImage(sourceEl, qrX, qrY, qrSize, qrSize);
-
-                ctx.fillStyle = '#856572';
-                ctx.font = '15px Prompt, sans-serif';
-                ctx.fillText(`พร้อมเพย์: ${formatPhoneOrId(state.promptPayId)}`, exportWidth / 2, 430);
-
-                if (filledNotes.length > 0) {
-                    ctx.fillStyle = '#3d222d';
-                    ctx.font = '14px Prompt, sans-serif';
-                    filledNotes.forEach((note, idx) => {
-                        const label = `${idx + 1}. ${note}`;
-                        const trimmed = label.length > 42 ? `${label.slice(0, 41)}…` : label;
-                        ctx.fillText(trimmed, exportWidth / 2, 462 + idx * 22);
-                    });
-                }
-
-                const link = document.createElement('a');
-                link.download = `promptpay-${amountNum.toFixed(2)}.png`;
-                link.href = outCanvas.toDataURL('image/png');
-                document.body.appendChild(link);
-                link.click();
-                link.remove();
-
-                playClickSound('E6');
-                showToast('บันทึกรูปคิวอาร์โค้ดแล้ว');
-            } catch (e) {
-                showToast('ไม่สามารถบันทึกรูปได้');
+            if (!sourceEl) {
+                setDownloadStatus('error', 'ไม่พบภาพคิวอาร์โค้ด กรุณากดสร้างใหม่อีกครั้ง');
+                return;
             }
+
+            setDownloadStatus('loading', 'กำลังสร้างไฟล์รูปภาพสำหรับดาวน์โหลด...');
+
+            setTimeout(() => {
+                try {
+                    const filledNotes = getFilledNotes();
+                    const extraNotesHeight = filledNotes.length > 0 ? (24 + filledNotes.length * 22) : 0;
+                    const exportWidth = 420;
+                    const exportHeight = 490 + extraNotesHeight;
+                    const outCanvas = document.createElement('canvas');
+                    outCanvas.width = exportWidth;
+                    outCanvas.height = exportHeight;
+                    const ctx = outCanvas.getContext('2d');
+                    if (!ctx) throw new Error('Canvas context unavailable');
+
+                    ctx.fillStyle = '#fff9fb';
+                    ctx.fillRect(0, 0, exportWidth, exportHeight);
+
+                    ctx.strokeStyle = '#e3c2cf';
+                    ctx.lineWidth = 4;
+                    ctx.strokeRect(14, 14, exportWidth - 28, exportHeight - 28);
+
+                    ctx.fillStyle = '#3d222d';
+                    ctx.font = 'bold 21px Prompt, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(state.shopName || 'Madame Rose Boutique', exportWidth / 2, 56);
+
+                    ctx.fillStyle = '#8c425e';
+                    ctx.font = 'bold 30px Prompt, sans-serif';
+                    ctx.fillText(`฿${amountNum.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, exportWidth / 2, 96);
+
+                    const qrSize = 264;
+                    const qrX = (exportWidth - qrSize) / 2;
+                    const qrY = 120;
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(qrX - 10, qrY - 10, qrSize + 20, qrSize + 20);
+                    ctx.drawImage(sourceEl, qrX, qrY, qrSize, qrSize);
+
+                    ctx.fillStyle = '#856572';
+                    ctx.font = '15px Prompt, sans-serif';
+                    ctx.fillText(`พร้อมเพย์: ${formatPhoneOrId(state.promptPayId)}`, exportWidth / 2, 430);
+
+                    if (filledNotes.length > 0) {
+                        ctx.fillStyle = '#3d222d';
+                        ctx.font = '14px Prompt, sans-serif';
+                        filledNotes.forEach((note, idx) => {
+                            const label = `${idx + 1}. ${note}`;
+                            const trimmed = label.length > 42 ? `${label.slice(0, 41)}…` : label;
+                            ctx.fillText(trimmed, exportWidth / 2, 462 + idx * 22);
+                        });
+                    }
+
+                    const fileName = `promptpay-${amountNum.toFixed(2)}.png`;
+                    outCanvas.toBlob((blob) => {
+                        const downloadUrl = blob ? URL.createObjectURL(blob) : outCanvas.toDataURL('image/png');
+                        const link = document.createElement('a');
+                        link.download = fileName;
+                        link.href = downloadUrl;
+                        document.body.appendChild(link);
+                        link.click();
+                        link.remove();
+
+                        playClickSound('E6');
+                        showToast('บันทึกรูปคิวอาร์โค้ดแล้ว');
+                        setDownloadStatus(
+                            'done',
+                            `<div class="flex items-center justify-center gap-1.5 text-emerald-700 font-semibold">
+                                <i class="fa-solid fa-circle-check"></i>
+                                <span>ส่งคำสั่งดาวน์โหลดรูปแล้ว (${fileName})</span>
+                            </div>
+                            <a href="${downloadUrl}" download="${fileName}" target="_blank" rel="noopener" class="inline-block mt-1 underline text-gothDeepRose hover:text-gothInk">
+                                หากไม่เด้งโหลดอัตโนมัติ แตะที่นี่เพื่อเปิด/บันทึกรูป
+                            </a>`
+                        );
+                    }, 'image/png');
+                } catch (e) {
+                    setDownloadStatus('error', 'ไม่สามารถบันทึกรูปได้ กรุณาลองใหม่อีกครั้ง');
+                    showToast('ไม่สามารถบันทึกรูปได้');
+                }
+            }, 80);
         }
 
         function populateAdminInputs() {
@@ -1858,10 +1938,10 @@
 
             playClickSound('E6');
             closeAdminModal();
-            showToast('บันทึกข้อมูลเรียบร้อยแล้ว');
 
-            if (typeof window.saveMerchantToCloud === 'function') {
-                window.saveMerchantToCloud({
+            if (typeof window.saveMerchantToCloud === 'function' && window.isCloudConfigured) {
+                showToast('กำลังบันทึกและซิงก์ข้อมูล...');
+                const synced = await window.saveMerchantToCloud({
                     shopName: state.shopName,
                     promptPayId: state.promptPayId,
                     bankName: state.bankName,
@@ -1872,6 +1952,9 @@
                     notes: cleanedNotes,
                     adminPin: state.adminPin
                 });
+                showToast(synced ? 'บันทึกและซิงก์ข้ามเครื่องแล้ว' : 'บันทึกในเครื่องแล้ว (ซิงก์คลาวด์ไม่สำเร็จ)');
+            } else {
+                showToast('บันทึกในเครื่องนี้แล้ว (ต้องใส่ Firebase Config เพื่อซิงก์ข้ามเครื่อง)');
             }
         }
 
