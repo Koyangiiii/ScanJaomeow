@@ -1050,16 +1050,30 @@
         window.state = state;
 
         let toneSynth = null;
+        let toneFilter = null;
         let fallbackAudioCtx = null;
 
         function ensureToneSynth() {
             if (typeof Tone !== 'undefined' && !toneSynth) {
                 try {
-                    toneSynth = new Tone.PolySynth(Tone.Synth, {
-                        oscillator: { type: 'triangle' },
-                        envelope: { attack: 0.004, decay: 0.08, sustain: 0.02, release: 0.12 }
+                    toneFilter = new Tone.Filter({
+                        type: 'lowpass',
+                        frequency: 950,
+                        rolloff: -12,
+                        Q: 0.7
                     }).toDestination();
-                    toneSynth.volume.value = -6;
+
+                    toneSynth = new Tone.Synth({
+                        oscillator: { type: 'sine' },
+                        envelope: {
+                            attack: 0.002,
+                            decay: 0.045,
+                            sustain: 0.0,
+                            release: 0.04
+                        }
+                    }).connect(toneFilter);
+
+                    toneSynth.volume.value = -8;
                 } catch (e) {
                     toneSynth = null;
                 }
@@ -1067,45 +1081,57 @@
             return toneSynth;
         }
 
-        function playWebAudioBeep(freq = 660, duration = 0.065) {
+        function playWebAudioBeep(freq = 440, duration = 0.05) {
             try {
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
                 if (!AudioCtx) return;
                 if (!fallbackAudioCtx) fallbackAudioCtx = new AudioCtx();
                 if (fallbackAudioCtx.state === 'suspended') fallbackAudioCtx.resume().catch(() => {});
 
+                const now = fallbackAudioCtx.currentTime;
+
                 const osc = fallbackAudioCtx.createOscillator();
                 const gain = fallbackAudioCtx.createGain();
-                osc.type = 'triangle';
-                osc.frequency.setValueAtTime(freq, fallbackAudioCtx.currentTime);
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now);
 
-                gain.gain.setValueAtTime(0.14, fallbackAudioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.001, fallbackAudioCtx.currentTime + duration);
+                gain.gain.setValueAtTime(0.0001, now);
+                gain.gain.linearRampToValueAtTime(0.18, now + 0.002);
+                gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
 
                 osc.connect(gain);
                 gain.connect(fallbackAudioCtx.destination);
-                osc.start();
-                osc.stop(fallbackAudioCtx.currentTime + duration);
+
+                osc.start(now);
+                osc.stop(now + duration + 0.01);
             } catch (e) {}
         }
 
         const noteFreqMap = {
-            'C5': 523.25, 'D5': 587.33, 'E5': 659.25, 'F5': 698.46,
-            'G5': 783.99, 'A5': 880.00, 'B5': 987.77, 'C6': 1046.50,
-            'D6': 1174.66, 'E6': 1318.51, 'G4': 392.00
+            'C5': 330,
+            'D5': 350,
+            'E5': 370,
+            'F5': 390,
+            'G5': 410,
+            'A5': 430,
+            'B5': 450,
+            'C6': 470,
+            'D6': 490,
+            'E6': 520,
+            'G4': 290
         };
 
         function playClickSound(note = 'A5') {
             if (!state.soundEnabled) return;
-            const freq = noteFreqMap[note] || 784;
-            playWebAudioBeep(freq, 0.065);
+            const freq = noteFreqMap[note] || 430;
+            playWebAudioBeep(freq, 0.05);
 
             const synth = ensureToneSynth();
             if (synth) {
                 if (typeof Tone !== 'undefined' && Tone.context && Tone.context.state !== 'running') {
                     Tone.start().catch(() => {});
                 }
-                try { synth.triggerAttackRelease(note, '32n'); } catch (e) {}
+                try { synth.triggerAttackRelease(freq, 0.045); } catch (e) {}
             }
         }
 
