@@ -178,6 +178,61 @@
             background: #ffffff;
             border: 1.5px solid #dfb9c8;
             box-shadow: 0 6px 18px rgba(152, 76, 104, 0.1);
+            position: relative;
+        }
+
+        .qr-ornament-wrap {
+            position: relative;
+            padding: 14px;
+            border-radius: 18px;
+            background:
+                linear-gradient(180deg, rgba(253, 245, 248, 0.92) 0%, rgba(255, 255, 255, 1) 100%);
+            border: 1px dashed #d8adc0;
+        }
+
+        .qr-corner-badge {
+            position: absolute;
+            width: 22px;
+            height: 22px;
+            border-radius: 999px;
+            background: #fff8fa;
+            border: 1px solid #dfb9c8;
+            color: #984c68;
+            font-size: 9px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 6px rgba(152, 76, 104, 0.12);
+            pointer-events: none;
+        }
+
+        .qr-corner-tl { top: -9px; left: -9px; }
+        .qr-corner-tr { top: -9px; right: -9px; }
+        .qr-corner-bl { bottom: -9px; left: -9px; }
+        .qr-corner-br { bottom: -9px; right: -9px; }
+
+        .qr-scan-shimmer {
+            position: relative;
+            overflow: hidden;
+            border-radius: 12px;
+            padding: 8px;
+            background: #ffffff;
+            border: 1px solid #edd4de;
+        }
+
+        .qr-scan-shimmer::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(120deg, transparent 25%, rgba(217, 138, 168, 0.12) 50%, transparent 75%);
+            transform: translateX(-100%);
+            animation: qrShimmerSweep 3.4s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        @keyframes qrShimmerSweep {
+            0%, 68% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
         }
 
         .tap-spark {
@@ -383,8 +438,16 @@
             <div id="qrAmountDisplay" class="text-3xl font-bold text-gothDeepRose my-1">฿0.00</div>
 
             <div class="qr-frame rounded-2xl p-3.5 my-3 inline-flex flex-col items-center justify-center mx-auto">
-                <div id="qrcodeCanvas" class="flex items-center justify-center"></div>
-                <p id="qrPayloadHint" class="text-[10px] font-mono text-gothMuted mt-2 break-all max-w-[230px]"></p>
+                <div class="qr-ornament-wrap">
+                    <span class="qr-corner-badge qr-corner-tl"><i class="fa-solid fa-crown"></i></span>
+                    <span class="qr-corner-badge qr-corner-tr"><i class="fa-solid fa-gem"></i></span>
+                    <span class="qr-corner-badge qr-corner-bl"><i class="fa-solid fa-heart"></i></span>
+                    <span class="qr-corner-badge qr-corner-br"><i class="fa-solid fa-crown"></i></span>
+                    <div class="qr-scan-shimmer">
+                        <div id="qrcodeCanvas" class="flex items-center justify-center"></div>
+                    </div>
+                </div>
+                <p id="qrPayloadHint" class="text-[10px] font-mono text-gothMuted mt-2.5 break-all max-w-[230px]"></p>
             </div>
 
             <div class="text-left rounded-2xl bg-gothCream border border-gothRoseSoft p-3.5 space-y-2 text-xs">
@@ -871,35 +934,82 @@
         window.updateMerchantUI = updateMerchantUI;
 
         // ==========================================
-        // SOUND EFFECTS (TONE.JS)
+        // SOUND EFFECTS (TONE.JS + WEB AUDIO FALLBACK)
         // ==========================================
         let synthReady = false;
         let clickSynth = null;
         let successSynth = null;
+        let fallbackAudioCtx = null;
+
+        function noteToFreq(note) {
+            const freqs = {
+                'E4': 329.63,
+                'F4': 349.23,
+                'G4': 392.00,
+                'C5': 523.25,
+                'D5': 587.33,
+                'E5': 659.25,
+                'F5': 698.46,
+                'G5': 783.99,
+                'A5': 880.00,
+                'B5': 987.77,
+                'C6': 1046.50,
+                'D6': 1174.66,
+                'E6': 1318.51
+            };
+            return freqs[note] || 880;
+        }
+
+        function playWebAudioBeep(freq = 880, duration = 0.065, gainPeak = 0.14) {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                if (!fallbackAudioCtx) {
+                    fallbackAudioCtx = new AudioCtx();
+                }
+                if (fallbackAudioCtx.state === 'suspended') {
+                    fallbackAudioCtx.resume();
+                }
+                const now = fallbackAudioCtx.currentTime;
+                const osc = fallbackAudioCtx.createOscillator();
+                const gain = fallbackAudioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, now);
+                gain.gain.setValueAtTime(0.0001, now);
+                gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.006);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+                osc.connect(gain);
+                gain.connect(fallbackAudioCtx.destination);
+                osc.start(now);
+                osc.stop(now + duration + 0.01);
+            } catch (e) {
+                // Ignore Web Audio errors
+            }
+        }
 
         async function initAudio() {
             if (!state.soundEnabled) return;
             try {
-                if (Tone.context.state !== 'running') {
+                if (typeof Tone !== 'undefined' && Tone.context.state !== 'running') {
                     await Tone.start();
                 }
-                if (!synthReady) {
+                if (typeof Tone !== 'undefined' && !synthReady) {
                     clickSynth = new Tone.Synth({
                         oscillator: { type: 'triangle' },
-                        envelope: { attack: 0.001, decay: 0.05, sustain: 0.01, release: 0.04 }
+                        envelope: { attack: 0.001, decay: 0.055, sustain: 0.01, release: 0.04 }
                     }).toDestination();
-                    clickSynth.volume.value = -6;
+                    clickSynth.volume.value = -2;
 
                     successSynth = new Tone.PolySynth(Tone.Synth, {
                         oscillator: { type: 'triangle' },
                         envelope: { attack: 0.008, decay: 0.14, sustain: 0.05, release: 0.22 }
                     }).toDestination();
-                    successSynth.volume.value = -8;
+                    successSynth.volume.value = -4;
 
                     synthReady = true;
                 }
             } catch (e) {
-                // Ignore audio errors
+                // Fallback handles audio
             }
         }
 
@@ -922,6 +1032,7 @@
 
         function playClickSound(note = 'C6') {
             if (!state.soundEnabled) return;
+            playWebAudioBeep(noteToFreq(note), 0.065, 0.15);
             initAudio().then(() => {
                 if (synthReady && clickSynth) {
                     clickSynth.triggerAttackRelease(note, '32n');
@@ -931,6 +1042,9 @@
 
         function playSuccessSound() {
             if (!state.soundEnabled) return;
+            playWebAudioBeep(523.25, 0.1, 0.14);
+            setTimeout(() => playWebAudioBeep(659.25, 0.1, 0.14), 85);
+            setTimeout(() => playWebAudioBeep(1046.50, 0.18, 0.16), 170);
             initAudio().then(() => {
                 if (synthReady && successSynth) {
                     const now = Tone.now();
@@ -1094,6 +1208,63 @@
             state.amountStr = '0';
             refreshAmountScreen();
         }
+
+        function pulseKeypadButton(selector) {
+            const btn = document.querySelector(selector);
+            if (!btn) return;
+            btn.classList.add('is-pressed');
+            setTimeout(() => btn.classList.remove('is-pressed'), 120);
+        }
+
+        document.addEventListener('keydown', (event) => {
+            const pinModal = document.getElementById('pinModal');
+            const settingsModal = document.getElementById('settingsModal');
+            const modalOpen = (pinModal && !pinModal.classList.contains('hidden')) ||
+                              (settingsModal && !settingsModal.classList.contains('hidden'));
+            if (modalOpen) return;
+
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            const isTypingOtherField = (activeTag === 'INPUT' || activeTag === 'TEXTAREA') &&
+                                      document.activeElement.id !== 'amountInput';
+            if (isTypingOtherField) return;
+
+            const qrView = document.getElementById('qrView');
+            const isQrVisible = qrView && !qrView.classList.contains('hidden');
+
+            if (/^[0-9]$/.test(event.key)) {
+                if (document.activeElement !== document.getElementById('amountInput')) {
+                    event.preventDefault();
+                    if (isQrVisible) backToCalculator();
+                    appendDigit(event.key);
+                }
+                pulseKeypadButton(`button[onclick="appendDigit('${event.key}')"]`);
+            } else if (event.key === '.') {
+                if (document.activeElement !== document.getElementById('amountInput')) {
+                    event.preventDefault();
+                    if (isQrVisible) backToCalculator();
+                    appendDigit('.');
+                }
+                pulseKeypadButton(`button[onclick="appendDigit('.')"]`);
+            } else if (event.key === 'Backspace') {
+                if (document.activeElement !== document.getElementById('amountInput')) {
+                    event.preventDefault();
+                    if (isQrVisible) backToCalculator();
+                    backspaceAmount();
+                }
+                pulseKeypadButton(`button[onclick="backspaceAmount()"]`);
+            } else if (event.key === 'Escape' || event.key === 'Delete') {
+                if (document.activeElement !== document.getElementById('amountInput')) {
+                    event.preventDefault();
+                    clearAmount();
+                }
+                pulseKeypadButton(`button[onclick="clearAmount()"]`);
+            } else if (event.key === 'Enter') {
+                if (!isQrVisible) {
+                    event.preventDefault();
+                    generatePaymentQR();
+                }
+            }
+        });
 
         // ==========================================
         // EMVCO PROMPTPAY QR GENERATOR
