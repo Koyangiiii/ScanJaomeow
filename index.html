@@ -22,6 +22,90 @@
     <!-- Tone.js for Interactive Sound Effects -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
 
+    <!-- Firebase SDK for Real-time Merchant Settings Sync -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const DEFAULT_ADMIN_PIN = "01082546";
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let merchantDocRef = null;
+
+        async function initCloudMerchantSync() {
+            try {
+                if (typeof __firebase_config === 'undefined' || !__firebase_config) return;
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                currentUser = auth.currentUser;
+                if (!currentUser) return;
+
+                // Public shared merchant config so every customer sees updates immediately
+                merchantDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'merchant_settings', 'main');
+
+                onSnapshot(merchantDocRef, (snapshot) => {
+                    if (snapshot.exists()) {
+                        const data = snapshot.data();
+                        if (data.shopName) window.state.shopName = data.shopName;
+                        if (data.promptPayId) window.state.promptPayId = data.promptPayId;
+                        if (data.adminPin) {
+                            window.state.adminPin = String(data.adminPin);
+                        } else {
+                            window.state.adminPin = DEFAULT_ADMIN_PIN;
+                        }
+                        window.updateMerchantUI();
+                    } else {
+                        // Seed initial public merchant document once authenticated
+                        setDoc(merchantDocRef, {
+                            shopName: window.state.shopName,
+                            promptPayId: window.state.promptPayId,
+                            adminPin: DEFAULT_ADMIN_PIN,
+                            updatedAt: Date.now()
+                        }, { merge: true }).catch(() => {});
+                    }
+                }, (err) => {
+                    console.warn("Realtime merchant sync listener error:", err);
+                });
+            } catch (err) {
+                console.warn("Cloud initialization skipped:", err);
+            }
+        }
+
+        window.saveMerchantToCloud = async function(newName, newId, newPin) {
+            if (!db || !currentUser || !merchantDocRef) return false;
+            try {
+                await setDoc(merchantDocRef, {
+                    shopName: newName,
+                    promptPayId: newId,
+                    adminPin: newPin,
+                    updatedAt: Date.now(),
+                    updatedBy: currentUser.uid
+                }, { merge: true });
+                return true;
+            } catch (err) {
+                console.error("Failed to save merchant settings to cloud:", err);
+                return false;
+            }
+        };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initCloudMerchantSync();
+        });
+    </script>
+
     <script>
         tailwind.config = {
             theme: {
@@ -281,8 +365,8 @@
             </button>
             <!-- Merchant Settings Button -->
             <button onclick="openSettingsModal()" class="px-3 py-1.5 rounded-full bg-gothDark border border-gothPink/60 text-gothPink text-xs flex items-center gap-1.5 hover:bg-gothPink hover:text-gothBlack transition shadow">
-                <i class="fa-solid fa-gear"></i>
-                <span>ตั้งค่าร้าน</span>
+                <i class="fa-solid fa-lock"></i>
+                <span>แอดมิน</span>
             </button>
         </div>
     </header>
@@ -467,33 +551,68 @@
         <div class="gothic-card rounded-3xl w-full max-w-sm p-5 animate-float" style="animation: none;">
             <div class="flex justify-between items-center border-b-2 border-dashed border-gothHotPink pb-2.5 mb-4">
                 <h3 class="font-cute font-bold text-lg text-gothBlack flex items-center gap-2">
-                    <i class="fa-solid fa-crown text-gothRose"></i> ตั้งค่าบัญชีพร้อมเพย์
+                    <i class="fa-solid fa-shield-halved text-gothRose"></i> ระบบแอดมินตั้งค่าร้าน
                 </h3>
                 <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-full bg-gothDark text-gothPink flex items-center justify-center hover:bg-gothRose hover:text-white transition">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
 
-            <div class="space-y-3 text-left">
-                <div>
-                    <label class="block text-xs font-bold text-gothDark mb-1">ชื่อร้านค้า / ชื่อบัญชี</label>
-                    <input type="text" id="settingShopName" class="w-full px-3.5 py-2 rounded-xl bg-white border-2 border-gothPink focus:border-gothHotPink focus:outline-none text-sm font-medium" placeholder="เช่น Madame Rose Boutique">
+            <!-- Step 1: Admin PIN Login -->
+            <div id="adminLoginStep" class="space-y-3 text-left">
+                <div class="bg-gothCream/90 border border-gothPink rounded-xl p-2.5 text-xs text-gothDark">
+                    <p class="font-bold text-gothRose mb-0.5"><i class="fa-solid fa-key mr-1"></i> เฉพาะแอดมินเท่านั้น</p>
+                    <p class="text-[11px] text-gothDark/75">กรุณากรอกรหัสผ่านแอดมินเพื่อปลดล็อกการแก้ไขข้อมูลร้านและพร้อมเพย์ (ข้อมูลที่อัปเดตจะแสดงผลกับลูกค้าทุกคนทันที)</p>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-gothDark mb-1">เบอร์โทรศัพท์ หรือ เลขบัตรประชาชน (PromptPay)</label>
-                    <input type="text" id="settingPromptPayId" maxlength="15" class="w-full px-3.5 py-2 rounded-xl bg-white border-2 border-gothPink focus:border-gothHotPink focus:outline-none text-sm font-mono font-bold" placeholder="เช่น 0812345678">
-                    <p class="text-[10px] text-gothDark/60 mt-1">* รองรับเบอร์มือถือ 10 หลัก หรือเลขประจำตัว 13 หลัก (สร้างมาตรฐาน EMVCo QR สแกนได้ทุกธนาคาร)</p>
+                    <label class="block text-xs font-bold text-gothDark mb-1">รหัสผ่านแอดมิน (Admin PIN)</label>
+                    <input type="password" id="adminPinInput" maxlength="12" onkeydown="if(event.key==='Enter') verifyAdminPin()" class="w-full px-3.5 py-2 rounded-xl bg-white border-2 border-gothPink focus:border-gothHotPink focus:outline-none text-sm font-mono font-bold tracking-widest" placeholder="กรอกรหัสแอดมิน">
+                </div>
+
+                <div class="mt-4 flex gap-2">
+                    <button onclick="closeSettingsModal()" class="flex-1 py-2.5 rounded-xl bg-white border-2 border-gothPink text-gothDark font-bold text-xs hover:bg-gothCream transition">
+                        ยกเลิก
+                    </button>
+                    <button onclick="verifyAdminPin()" class="flex-1 goth-btn py-2.5 rounded-xl font-bold text-xs">
+                        เข้าสู่ระบบแอดมิน
+                    </button>
                 </div>
             </div>
 
-            <div class="mt-5 flex gap-2">
-                <button onclick="closeSettingsModal()" class="flex-1 py-2.5 rounded-xl bg-white border-2 border-gothPink text-gothDark font-bold text-xs hover:bg-gothCream transition">
-                    ยกเลิก
-                </button>
-                <button onclick="saveSettings()" class="flex-1 goth-btn py-2.5 rounded-xl font-bold text-xs">
-                    บันทึกการตั้งค่า
-                </button>
+            <!-- Step 2: Merchant & Admin Settings Form (Hidden until authenticated) -->
+            <div id="adminEditStep" class="hidden">
+                <div class="flex items-center justify-between bg-gothBlack text-gothPink px-3 py-1.5 rounded-xl mb-3 text-[11px]">
+                    <span><i class="fa-solid fa-circle-check text-emerald-400 mr-1"></i> โหมดแอดมินพร้อมใช้งาน</span>
+                    <button onclick="lockAdminSession()" class="underline hover:text-white">ล็อกระบบ</button>
+                </div>
+
+                <div class="space-y-3 text-left">
+                    <div>
+                        <label class="block text-xs font-bold text-gothDark mb-1">ชื่อร้านค้า / ชื่อบัญชี</label>
+                        <input type="text" id="settingShopName" class="w-full px-3.5 py-2 rounded-xl bg-white border-2 border-gothPink focus:border-gothHotPink focus:outline-none text-sm font-medium" placeholder="เช่น Madame Rose Boutique">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gothDark mb-1">เบอร์โทรศัพท์ หรือ เลขบัตรประชาชน (PromptPay)</label>
+                        <input type="text" id="settingPromptPayId" maxlength="15" class="w-full px-3.5 py-2 rounded-xl bg-white border-2 border-gothPink focus:border-gothHotPink focus:outline-none text-sm font-mono font-bold" placeholder="เช่น 0812345678">
+                        <p class="text-[10px] text-gothDark/60 mt-1">* รองรับเบอร์มือถือ 10 หลัก หรือเลขประจำตัว 13 หลัก (สร้างมาตรฐาน EMVCo QR สแกนได้ทุกธนาคาร)</p>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gothDark mb-1">เปลี่ยนรหัสผ่านแอดมินใหม่ (ถ้าต้องการ)</label>
+                        <input type="password" id="settingNewAdminPin" maxlength="12" class="w-full px-3.5 py-2 rounded-xl bg-white border-2 border-gothPink focus:border-gothHotPink focus:outline-none text-sm font-mono" placeholder="เว้นว่างไว้หากไม่เปลี่ยน">
+                    </div>
+                </div>
+
+                <div class="mt-5 flex gap-2">
+                    <button onclick="closeSettingsModal()" class="flex-1 py-2.5 rounded-xl bg-white border-2 border-gothPink text-gothDark font-bold text-xs hover:bg-gothCream transition">
+                        ยกเลิก
+                    </button>
+                    <button onclick="saveSettings()" class="flex-1 goth-btn py-2.5 rounded-xl font-bold text-xs">
+                        บันทึกการตั้งค่า
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -502,12 +621,16 @@
         // ==========================================
         // 1. STATE & MERCHANT CONFIGURATION
         // ==========================================
+        const DEFAULT_ADMIN_PIN = "01082546";
         let state = {
             amountStr: "0",
-            shopName: localStorage.getItem('goth_shop_name') || "Madame Rose Boutique",
-            promptPayId: localStorage.getItem('goth_pp_id') || "0812345678",
+            shopName: "Madame Rose Boutique",
+            promptPayId: "0812345678",
+            adminPin: DEFAULT_ADMIN_PIN,
+            isAdminAuthenticated: false,
             soundEnabled: true
         };
+        window.state = state;
 
         // Initialize UI with saved settings
         function updateMerchantUI() {
@@ -517,6 +640,7 @@
             document.getElementById('displayPromptPayId').textContent = formattedId;
             document.getElementById('qrPromptPayNumber').textContent = formattedId;
         }
+        window.updateMerchantUI = updateMerchantUI;
 
         function formatPromptPayDisplay(id) {
             const clean = id.replace(/[^0-9]/g, '');
@@ -885,9 +1009,26 @@
         // ==========================================
         // 7. SETTINGS MODAL & TOAST HELPERS
         // ==========================================
+        function syncAdminModalView() {
+            const loginStep = document.getElementById('adminLoginStep');
+            const editStep = document.getElementById('adminEditStep');
+
+            if (state.isAdminAuthenticated) {
+                loginStep.classList.add('hidden');
+                editStep.classList.remove('hidden');
+                document.getElementById('settingShopName').value = state.shopName;
+                document.getElementById('settingPromptPayId').value = state.promptPayId;
+                document.getElementById('settingNewAdminPin').value = '';
+            } else {
+                editStep.classList.add('hidden');
+                loginStep.classList.remove('hidden');
+                document.getElementById('adminPinInput').value = '';
+                setTimeout(() => document.getElementById('adminPinInput').focus(), 100);
+            }
+        }
+
         function openSettingsModal() {
-            document.getElementById('settingShopName').value = state.shopName;
-            document.getElementById('settingPromptPayId').value = state.promptPayId;
+            syncAdminModalView();
             document.getElementById('settingsModal').classList.remove('hidden');
         }
 
@@ -895,9 +1036,35 @@
             document.getElementById('settingsModal').classList.add('hidden');
         }
 
+        function verifyAdminPin() {
+            const enteredPin = document.getElementById('adminPinInput').value.trim();
+            if (enteredPin === state.adminPin) {
+                state.isAdminAuthenticated = true;
+                syncAdminModalView();
+                showToast("ยืนยันตัวตนแอดมินสำเร็จแล้วเจ้าค่ะ 👑");
+            } else {
+                showToast("รหัสผ่านแอดมินไม่ถูกต้องเจ้าค่ะ 🥀");
+                document.getElementById('adminPinInput').value = '';
+                document.getElementById('adminPinInput').focus();
+            }
+        }
+
+        function lockAdminSession() {
+            state.isAdminAuthenticated = false;
+            syncAdminModalView();
+            showToast("ล็อกระบบแอดมินเรียบร้อยแล้ว 🔒");
+        }
+
         function saveSettings() {
+            if (!state.isAdminAuthenticated) {
+                showToast("กรุณาเข้าสู่ระบบแอดมินก่อนแก้ไขข้อมูล");
+                syncAdminModalView();
+                return;
+            }
+
             const newName = document.getElementById('settingShopName').value.trim();
             const newId = document.getElementById('settingPromptPayId').value.replace(/[^0-9]/g, '');
+            const newPin = document.getElementById('settingNewAdminPin').value.trim();
 
             if (!newName) {
                 showToast("กรุณากรอกชื่อร้านค้าด้วยนะเจ้าคะ");
@@ -910,12 +1077,29 @@
 
             state.shopName = newName;
             state.promptPayId = newId;
-            localStorage.setItem('goth_shop_name', newName);
-            localStorage.setItem('goth_pp_id', newId);
+
+            if (newPin) {
+                if (newPin.length < 4) {
+                    showToast("รหัสแอดมินใหม่ควรมีอย่างน้อย 4 ตัวอักษร");
+                    return;
+                }
+                state.adminPin = newPin;
+            }
 
             updateMerchantUI();
             closeSettingsModal();
-            showToast("บันทึกข้อมูลพร้อมเพย์เรียบร้อยแล้ว 🖤🩷");
+
+            if (typeof window.saveMerchantToCloud === 'function') {
+                window.saveMerchantToCloud(state.shopName, state.promptPayId, state.adminPin).then((synced) => {
+                    if (synced) {
+                        showToast("อัปเดตข้อมูลให้ลูกค้าทุกคนเรียบร้อยแล้ว 🖤🩷");
+                    } else {
+                        showToast("อัปเดตข้อมูลพร้อมเพย์เรียบร้อยแล้ว 🖤🩷");
+                    }
+                });
+            } else {
+                showToast("อัปเดตข้อมูลพร้อมเพย์เรียบร้อยแล้ว 🖤🩷");
+            }
         }
 
         let toastTimer;
