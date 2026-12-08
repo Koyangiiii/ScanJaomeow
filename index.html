@@ -825,6 +825,24 @@
                         />
                     </div>
 
+                    <div class="p-3 rounded-2xl bg-white border border-gothRoseSoft space-y-1.5">
+                        <div class="text-xs font-bold text-gothDeepRose flex items-center gap-1.5">
+                            <i class="fa-solid fa-share-nodes"></i>
+                            <span>ส่งข้อมูลให้เครื่องอื่นเปิดใช้ทันที</span>
+                        </div>
+                        <p class="text-[11px] text-gothMuted leading-relaxed">
+                            หากยังไม่ได้ผูกฐานข้อมูลกลาง สามารถกดคัดลอกลิงก์ด้านล่างส่งให้เครื่องอื่นเปิดเพื่อดึงชื่อร้าน พร้อมเพย์ และหมายเหตุทั้งหมดไปแสดงทันที
+                        </p>
+                        <button
+                            type="button"
+                            onclick="copyMerchantShareLink()"
+                            class="w-full py-2 rounded-xl bg-gothCream border border-gothRoseSoft text-gothDeepRose font-semibold text-xs flex items-center justify-center gap-1.5 hover:bg-gothBlush transition cursor-pointer"
+                        >
+                            <i class="fa-solid fa-link"></i>
+                            <span>คัดลอกลิงก์พร้อมข้อมูลร้าน</span>
+                        </button>
+                    </div>
+
                     <div class="pt-1 flex items-center gap-2">
                         <button
                             type="button"
@@ -941,13 +959,17 @@
             try { firebaseConfig = JSON.parse(window.__firebase_config); } catch (e) {}
         } else if (typeof window.__firebase_config === 'object' && window.__firebase_config !== null) {
             firebaseConfig = window.__firebase_config;
+        } else if (typeof __firebase_config === 'string' && __firebase_config.trim()) {
+            try { firebaseConfig = JSON.parse(__firebase_config); } catch (e) {}
+        } else if (typeof __firebase_config === 'object' && __firebase_config !== null) {
+            firebaseConfig = __firebase_config;
         } else if (MANUAL_FIREBASE_CONFIG.apiKey && !MANUAL_FIREBASE_CONFIG.apiKey.startsWith("YOUR_")) {
             firebaseConfig = MANUAL_FIREBASE_CONFIG;
         }
 
         const appId = (typeof window.__app_id === 'string' && window.__app_id.trim())
             ? window.__app_id.trim()
-            : 'noir-rose-qr-pay';
+            : ((typeof __app_id === 'string' && __app_id.trim()) ? __app_id.trim() : 'noir-rose-qr-pay');
 
         let db = null;
         let auth = null;
@@ -1279,12 +1301,109 @@
         }
         window.saveLocalMerchantSettings = saveLocalMerchantSettings;
 
-        function formatPhoneOrId(raw) {
-            const cleaned = String(raw || '').trim();
-            const digits = cleaned.replace(/\D/g, '');
-            if (digits.length === 10 && digits.startsWith('0')) {
-                return `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`;
+        function encodeSharePayload(obj) {
+            const jsonStr = JSON.stringify(obj);
+            const bytes = new TextEncoder().encode(jsonStr);
+            let binary = '';
+            for (let i = 0; i < bytes.length; i++) {
+                binary += String.fromCharCode(bytes[i]);
             }
+            return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+
+        function decodeSharePayload(encoded) {
+            try {
+                let b64 = String(encoded || '').replace(/-/g, '+').replace(/_/g, '/');
+                while (b64.length % 4) b64 += '=';
+                const binary = atob(b64);
+                const bytes = new Uint8Array(binary.length);
+                for (let i = 0; i < binary.length; i++) {
+                    bytes[i] = binary.charCodeAt(i);
+                }
+                return JSON.parse(new TextDecoder().decode(bytes));
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function loadMerchantFromUrlParams() {
+            try {
+                const url = new URL(window.location.href);
+                const hashParams = new URLSearchParams(url.hash.replace(/^#/, ''));
+                const encoded = url.searchParams.get('shop') || hashParams.get('shop');
+                if (!encoded) return false;
+
+                const data = decodeSharePayload(encoded);
+                if (!data || typeof data !== 'object') return false;
+
+                if (typeof data.s === 'string' && data.s.trim()) state.shopName = data.s.trim();
+                if (typeof data.p === 'string' && data.p.trim()) state.promptPayId = data.p.trim();
+                if (typeof data.bn === 'string') state.bankName = data.bn.trim();
+                if (typeof data.ba === 'string') state.bankAccount = data.ba.trim();
+                if (typeof data.ban === 'string') state.bankAccountName = data.ban.trim();
+                if (typeof data.tm === 'string') state.trueMoneyId = data.tm.trim();
+                if (typeof data.tmn === 'string') state.trueMoneyAccountName = data.tmn.trim();
+                if (Array.isArray(data.n)) {
+                    state.notes = data.n.length > 0 ? data.n.map((x) => String(x || '')) : [''];
+                }
+                saveLocalMerchantSettings();
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function buildMerchantShareUrl() {
+            const payload = {
+                s: state.shopName,
+                p: state.promptPayId,
+                bn: state.bankName,
+                ba: state.bankAccount,
+                ban: state.bankAccountName,
+                tm: state.trueMoneyId,
+                tmn: state.trueMoneyAccountName,
+                n: getFilledNotes()
+            };
+            const url = new URL(window.location.href);
+            url.searchParams.set('shop', encodeSharePayload(payload));
+            return url.toString();
+        }
+
+        function copyMerchantShareLink() {
+            if (state.isAdminAuthenticated) {
+                const shopNameVal = document.getElementById('shopNameInput').value.trim();
+                const promptPayVal = document.getElementById('promptPayInput').value.trim();
+                if (shopNameVal) state.shopName = shopNameVal;
+                if (promptPayVal) state.promptPayId = promptPayVal;
+                state.bankName = document.getElementById('bankNameInput').value.trim();
+                state.bankAccount = document.getElementById('bankAccountInput').value.trim();
+                state.bankAccountName = document.getElementById('bankAccountNameInput').value.trim();
+                state.trueMoneyId = document.getElementById('trueMoneyIdInput').value.trim();
+                state.trueMoneyAccountName = document.getElementById('trueMoneyAccountNameInput').value.trim();
+            }
+
+            const shareUrl = buildMerchantShareUrl();
+            try {
+                window.history.replaceState(null, '', shareUrl);
+            } catch (e) {}
+
+            const tempInput = document.createElement('textarea');
+            tempInput.value = shareUrl;
+            tempInput.setAttribute('readonly', '');
+            tempInput.style.position = 'fixed';
+            tempInput.style.opacity = '0';
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            tempInput.setSelectionRange(0, tempInput.value.length);
+            let copied = false;
+            try {
+                copied = document.execCommand('copy');
+            } catch (e) {}
+            tempInput.remove();
+
+            playClickSound('E6');
+            showToast(copied ? 'คัดลอกลิงก์พร้อมข้อมูลร้านแล้ว ส่งให้อีกเครื่องเปิดได้เลย' : 'อัปเดตลิงก์แล้ว คัดลอก URL ด้านบนส่งให้อีกเครื่องได้เลย');
+        }
             return cleaned || '-';
         }
 
@@ -1930,6 +2049,9 @@
 
             saveLocalMerchantSettings();
             updateMerchantUI();
+            try {
+                window.history.replaceState(null, '', buildMerchantShareUrl());
+            } catch (e) {}
 
             const qrView = document.getElementById('qrView');
             if (qrView && !qrView.classList.contains('hidden')) {
@@ -1952,13 +2074,14 @@
                     notes: cleanedNotes,
                     adminPin: state.adminPin
                 });
-                showToast(synced ? 'บันทึกและซิงก์ข้ามเครื่องแล้ว' : 'บันทึกในเครื่องแล้ว (ซิงก์คลาวด์ไม่สำเร็จ)');
+                showToast(synced ? 'บันทึกและซิงก์ข้ามเครื่องแล้ว' : 'บันทึกในเครื่องแล้ว (ใช้ปุ่มคัดลอกลิงก์ส่งให้อีกเครื่องได้)');
             } else {
-                showToast('บันทึกในเครื่องนี้แล้ว (ต้องใส่ Firebase Config เพื่อซิงก์ข้ามเครื่อง)');
+                showToast('บันทึกแล้ว กด "คัดลอกลิงก์พร้อมข้อมูลร้าน" ในหน้าแอดมินเพื่อส่งให้อีกเครื่องได้ทันที');
             }
         }
 
         loadLocalMerchantSettings();
+        loadMerchantFromUrlParams();
         updateMerchantUI();
         refreshAmountScreen();
         renderNoteInputs();
