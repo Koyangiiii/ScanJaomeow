@@ -1404,7 +1404,16 @@
             playClickSound('E6');
             showToast(copied ? 'คัดลอกลิงก์พร้อมข้อมูลร้านแล้ว ส่งให้อีกเครื่องเปิดได้เลย' : 'อัปเดตลิงก์แล้ว คัดลอก URL ด้านบนส่งให้อีกเครื่องได้เลย');
         }
-            return cleaned || '-';
+
+        function formatPhoneOrId(raw) {
+            const digits = String(raw || '').replace(/\D/g, '');
+            if (digits.length === 10 && digits.startsWith('0')) {
+                return `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`;
+            }
+            if (digits.length === 13) {
+                return `${digits[0]}-${digits.slice(1, 5)}-${digits.slice(5, 10)}-${digits.slice(10, 12)}-${digits[12]}`;
+            }
+            return String(raw || '').trim() || '-';
         }
 
         function updateMerchantUI() {
